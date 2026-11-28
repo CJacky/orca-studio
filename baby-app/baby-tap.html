@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+    <title>Baby Color Tap 🎨</title>
+    <!-- Load only the shared modules used by this activity. -->
+    <link rel="stylesheet" href="common.css">
+    <script src="modules/audio.js"></script>
+    <script src="modules/model.js"></script>
+    <style>
+        body {
+            background-color: #FFB6C1;
+            transition: background-color 0.2s ease-out;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        h1 {
+            font-size: clamp(2.2rem, 7vw, 3.8rem);
+            color: white;
+            text-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+            text-align: center;
+            pointer-events: none;
+            margin: 0 20px;
+            font-weight: 800;
+        }
+
+        /* Fixed-size ripple animated with transform only, so no layout work per frame.
+           Visually it grows from 20px to 390px, matching the original effect. */
+        .ripple {
+            position: absolute;
+            width: 390px;
+            height: 390px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.7);
+            pointer-events: none;
+            will-change: transform, opacity;
+            animation: rippleAnim 0.6s ease-out forwards;
+        }
+
+        @keyframes rippleAnim {
+            from {
+                opacity: 0.9;
+                transform: translate(-50%, -50%) scale(0.05);
+            }
+            to {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(1);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Tap to Change Color! 🎨</h1>
+
+    <script>
+        (() => {
+            'use strict';
+
+            let currentColor = BabyModel.tapColors[0];
+
+            function changeColor() {
+                currentColor = BabyModel.nextColor(currentColor);
+                document.body.style.backgroundColor = currentColor;
+            }
+
+            function createRipple(x, y) {
+                const ripple = document.createElement('div');
+                ripple.className = 'ripple';
+                ripple.style.left = `${x}px`;
+                ripple.style.top = `${y}px`;
+                ripple.addEventListener('animationend', () => ripple.remove(), { once: true });
+                document.body.appendChild(ripple);
+            }
+
+            function handleTap(x, y) {
+                changeColor();
+                WebAudioEngine.playTone(BabyModel.randomItem(BabyModel.tapFrequencies), 0.12);
+                createRipple(x, y);
+            }
+
+            // Pointer Events deliver one pointerdown per finger, so a single handler
+            // covers multi-touch, mouse, and stylus input.
+            window.addEventListener('pointerdown', (event) => {
+                event.preventDefault();
+                handleTap(event.clientX, event.clientY);
+            });
+        })();
+    </script>
+</body>
+
+</html>

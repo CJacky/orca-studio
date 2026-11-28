@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+    <title>Baby Piano 🎹</title>
+    <link rel="stylesheet" href="common.css">
+    <script src="modules/audio.js"></script>
+    <script src="modules/visual.js"></script>
+    <style>
+        body {
+            color: #493b55;
+            background: linear-gradient(145deg, #fff4cf 0%, #ffd8e8 52%, #cfeeff 100%);
+        }
+
+        .piano-stage {
+            width: 100%;
+            height: 100%;
+            text-align: center;
+        }
+
+        .intro {
+            position: absolute;
+            top: clamp(22px, 7vh, 64px);
+            left: 0;
+            width: 100%;
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        h1 {
+            margin: 0;
+            color: #493b55;
+            font-size: clamp(2rem, 7vw, 3.8rem);
+            font-weight: 900;
+            letter-spacing: .05em;
+            text-shadow: 0 4px 0 rgba(255, 255, 255, .75);
+        }
+
+        .subtitle {
+            margin: 8px 0 0;
+            color: #795f7e;
+            font-size: clamp(.9rem, 3vw, 1.25rem);
+            font-weight: 700;
+        }
+
+        .piano {
+            --gap: clamp(3px, .7vw, 8px);
+            display: grid;
+            grid-auto-flow: column;
+            grid-auto-columns: 1fr;
+            width: 100%;
+            height: 100%;
+            gap: var(--gap);
+            padding: 0 var(--gap);
+            background: rgba(120, 78, 95, .18);
+        }
+
+        .key {
+            min-width: 0;
+            height: 100%;
+            padding: 22px 8px 8vh;
+            color: #493b55;
+            font: inherit;
+            background: linear-gradient(180deg, #fff 0%, var(--key-color) 100%);
+            border: 0;
+            border-radius: 0 0 22px 22px;
+            box-shadow: 0 9px 0 rgba(89, 57, 82, .22), inset 0 0 0 3px rgba(255, 255, 255, .65);
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            touch-action: none;
+            transition: transform .08s ease, box-shadow .08s ease, filter .08s ease;
+        }
+
+        .key:focus-visible {
+            outline: 4px solid #fff;
+            outline-offset: 4px;
+        }
+
+        .key.playing {
+            transform: translateY(8px);
+            box-shadow: 0 1px 0 rgba(89, 57, 82, .22), inset 0 0 0 3px rgba(255, 255, 255, .7);
+            filter: saturate(1.2) brightness(1.03);
+        }
+
+        .key .note {
+            font-size: clamp(2rem, 7vw, 3.6rem);
+            font-weight: 900;
+        }
+
+        @media (max-width: 520px) {
+            .piano { --gap: 2px; }
+            .key { padding: 14px 2px 7vh; border-radius: 0 0 13px 13px; }
+        }
+
+        /* Rotate the keyboard in portrait so keys stay wide enough for small hands.
+           dvh/dvw track the visible viewport on mobile; vh/vw are fallbacks. */
+        @media (orientation: portrait) {
+            .piano-stage {
+                position: absolute;
+                top: 50%;
+                left: 50%;
+                width: 100vh;
+                width: 100dvh;
+                height: 100vw;
+                height: 100dvw;
+                transform: translate(-50%, -50%) rotate(90deg);
+            }
+        }
+    </style>
+</head>
+<body>
+    <main class="piano-stage">
+        <div class="intro">
+            <h1>Baby Piano 🎹</h1>
+            <p class="subtitle">Do · Re · Mi · Fa · Sol · La · Si</p>
+        </div>
+        <div class="piano" id="piano" aria-label="Seven-note scale piano"></div>
+    </main>
+    <script>
+        (() => {
+            'use strict';
+
+            // C major scale (C4–B4), one pastel color per key.
+            const NOTES = Object.freeze([
+                { name: 'Do', freq: 261.63, color: '#ffd6e7' },
+                { name: 'Re', freq: 293.66, color: '#ffe4b8' },
+                { name: 'Mi', freq: 329.63, color: '#fff2ae' },
+                { name: 'Fa', freq: 349.23, color: '#e4f3b8' },
+                { name: 'Sol', freq: 392.00, color: '#c9efd9' },
+                { name: 'La', freq: 440.00, color: '#cce5ff' },
+                { name: 'Si', freq: 493.88, color: '#dfd4ff' }
+            ]);
+
+            const piano = document.getElementById('piano');
+            const pointerKeys = new Map();   // pointerId -> key currently under that pointer
+            const keyPressCount = new Map(); // key -> number of pointers holding it
+
+            NOTES.forEach(({ name, freq, color }) => {
+                const key = document.createElement('button');
+                key.type = 'button';
+                key.className = 'key';
+                key.dataset.freq = String(freq);
+                key.style.setProperty('--key-color', color);
+                key.setAttribute('aria-label', name);
+                key.innerHTML = `<span class="note">${name}</span>`;
+                keyPressCount.set(key, 0);
+                piano.appendChild(key);
+            });
+
+            function lockLandscape() {
+                if (screen.orientation && screen.orientation.lock) {
+                    screen.orientation.lock('landscape').catch(() => {});
+                }
+            }
+
+            function sound(key, x, y) {
+                WebAudioEngine.playTone(Number(key.dataset.freq), 0.65, 'triangle', false);
+                ParticleEngine.createExplosion(x, y, 8);
+            }
+
+            // A key stays pressed until every pointer holding it has moved away or lifted.
+            function pressKey(key, x, y) {
+                keyPressCount.set(key, keyPressCount.get(key) + 1);
+                key.classList.add('playing');
+                sound(key, x, y);
+            }
+
+            function releaseKey(key) {
+                const remaining = Math.max(0, keyPressCount.get(key) - 1);
+                keyPressCount.set(key, remaining);
+                if (remaining === 0) key.classList.remove('playing');
+            }
+
+            function keyAtPoint(x, y) {
+                const element = document.elementFromPoint(x, y);
+                const key = element && element.closest('.key');
+                return key && piano.contains(key) ? key : null;
+            }
+
+            // Glissando support: sliding a finger onto a new key plays it.
+            function updatePointer(event) {
+                if (!pointerKeys.has(event.pointerId)) return;
+                const previousKey = pointerKeys.get(event.pointerId);
+                const nextKey = keyAtPoint(event.clientX, event.clientY);
+                if (nextKey === previousKey) return;
+                if (previousKey) releaseKey(previousKey);
+                pointerKeys.set(event.pointerId, nextKey);
+                if (nextKey) pressKey(nextKey, event.clientX, event.clientY);
+            }
+
+            function endPointer(event) {
+                if (!pointerKeys.has(event.pointerId)) return;
+                const key = pointerKeys.get(event.pointerId);
+                if (key) releaseKey(key);
+                pointerKeys.delete(event.pointerId);
+            }
+
+            piano.addEventListener('pointerdown', (event) => {
+                event.preventDefault();
+                lockLandscape();
+                piano.setPointerCapture(event.pointerId);
+                pointerKeys.set(event.pointerId, null);
+                updatePointer(event);
+            });
+            piano.addEventListener('pointermove', (event) => {
+                event.preventDefault();
+                updatePointer(event);
+            });
+            piano.addEventListener('pointerup', endPointer);
+            piano.addEventListener('pointercancel', endPointer);
+            piano.addEventListener('lostpointercapture', endPointer);
+
+            // Keyboard activation (Enter/Space on a focused key) has detail === 0;
+            // pointer clicks are already handled above.
+            piano.addEventListener('click', (event) => {
+                const key = event.target.closest('.key');
+                if (!key || event.detail !== 0) return;
+                const rect = key.getBoundingClientRect();
+                key.classList.add('playing');
+                sound(key, rect.left + rect.width / 2, rect.top + rect.height / 2);
+                setTimeout(() => {
+                    if (keyPressCount.get(key) === 0) key.classList.remove('playing');
+                }, 150);
+            });
+        })();
+    </script>
+</body>
+</html>

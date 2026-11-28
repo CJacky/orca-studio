@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+    <title>White Noise Cycle · Orca Studio</title>
+    <style>
+        :root {
+            --ink: #2c3e50;
+            --muted: #6c7a89;
+            --panel: rgba(255, 255, 255, 0.68);
+            --line: rgba(44, 62, 80, 0.14);
+            --cyan: #62b9d8;
+            --violet: #9b8be9;
+        }
+
+        * { box-sizing: border-box; }
+
+        html, body { min-height: 100%; margin: 0; }
+
+        body {
+            min-height: 100vh;
+            padding: 28px 20px 34px;
+            color: var(--ink);
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background: linear-gradient(135deg, #fff6e9 0%, #e3f2fd 50%, #f3e5f5 100%);
+            background-attachment: fixed;
+        }
+
+        .page { width: min(820px, 100%); margin: 0 auto; }
+        header { margin: 34px 0 30px; text-align: center; }
+        .kicker { margin: 0 0 10px; color: #7e70cf; font-size: .76rem; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; }
+        h1 { margin: 0 0 12px; color: #2c3e50; font-size: clamp(2.1rem, 7vw, 4.3rem); letter-spacing: 2px; line-height: .98; text-shadow: 0 4px 12px rgba(0, 0, 0, .08); }
+        header p { max-width: 520px; margin: 0 auto; color: var(--muted); line-height: 1.65; }
+
+        .panel { padding: clamp(20px, 5vw, 36px); background: var(--panel); border: 1px solid rgba(255, 255, 255, .78); border-radius: 26px; box-shadow: 0 18px 42px rgba(44, 62, 80, .14); backdrop-filter: blur(14px); }
+        .period-row { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 12px; }
+        .label { color: var(--muted); font-size: .85rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+        .period-value { color: #4d8fba; font-size: 1.35rem; font-weight: 800; white-space: nowrap; }
+        input[type="range"] { width: 100%; margin: 0; accent-color: var(--cyan); cursor: pointer; }
+        .period-range { height: 32px; }
+        .range-scale { display: flex; justify-content: space-between; margin-top: -2px; color: #667694; font-size: .75rem; }
+        .sound-row { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-top: 26px; }
+        .sound-select { min-width: 190px; padding: 10px 34px 10px 12px; color: var(--ink); font: inherit; font-size: .88rem; background-color: rgba(255, 255, 255, .72); border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+        .sound-select:focus { outline: 2px solid var(--cyan); outline-offset: 2px; }
+
+        .chart { display: flex; align-items: end; justify-content: space-around; gap: clamp(8px, 3vw, 22px); min-height: 285px; margin: 35px 0 24px; padding: 28px 8px 0; border-bottom: 1px solid var(--line); background: repeating-linear-gradient(to top, transparent 0, transparent 70px, rgba(44, 62, 80, .07) 71px); }
+        .volume-cell { display: flex; flex: 1; flex-direction: column; align-items: center; gap: 11px; min-width: 28px; }
+        .volume-number { color: var(--muted); font-size: .72rem; font-variant-numeric: tabular-nums; }
+        .vertical-range { width: 42px; height: 210px; margin: 0; writing-mode: vertical-lr; direction: rtl; accent-color: var(--violet); }
+        .volume-name { color: #708090; font-size: .76rem; }
+        .volume-cell.active .volume-number { color: var(--cyan); font-weight: 800; }
+        .volume-cell.active .vertical-range { accent-color: var(--cyan); filter: drop-shadow(0 0 7px rgba(101, 228, 220, .55)); }
+        .volume-cell.active .volume-name { color: var(--cyan); font-weight: 800; }
+        .volume-cell.active .volume-name::after { content: ' · playing'; font-size: .68rem; }
+
+        .controls { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+        .play-button { display: inline-flex; align-items: center; gap: 10px; padding: 13px 22px; color: #fff; font: inherit; font-weight: 800; background: #ee91a9; border: 0; border-radius: 13px; box-shadow: 0 6px 14px rgba(238, 145, 169, .28); cursor: pointer; transition: transform .2s, background .2s; }
+        .play-button:hover { transform: translateY(-2px); background: #f2a2b7; }
+        .play-button:active { transform: translateY(0); }
+        .play-button.is-playing { color: #fff; background: #7f9cda; box-shadow: 0 6px 14px rgba(127, 156, 218, .28); }
+        .display-toggle { display: inline-flex; align-items: center; gap: 9px; color: var(--muted); font-size: .84rem; cursor: pointer; }
+        .display-toggle input { position: absolute; opacity: 0; pointer-events: none; }
+        .switch { position: relative; width: 40px; height: 23px; background: #b8c2cf; border-radius: 99px; transition: background .2s; }
+        .switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 17px; height: 17px; background: #fff; border-radius: 50%; transition: transform .2s; }
+        .display-toggle input:checked + .switch { background: #7ccbd0; }
+        .display-toggle input:checked + .switch::after { transform: translateX(17px); background: #fff; }
+        .status { color: var(--muted); font-size: .84rem; text-align: right; }
+        .share-row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+        .copy-button, .reset-button { padding: 8px 12px; color: var(--muted); font: inherit; font-size: .78rem; background: rgba(255, 255, 255, .42); border: 1px solid var(--line); border-radius: 9px; cursor: pointer; }
+        .copy-button:hover { color: var(--cyan); border-color: rgba(101, 228, 220, .5); }
+        .reset-button:hover { color: #c06d82; border-color: rgba(192, 109, 130, .45); }
+        .hint { margin: 18px 0 0; color: #667694; font-size: .8rem; line-height: 1.5; }
+
+        @media (max-width: 560px) {
+            body { padding: 20px 14px 26px; }
+            header { margin-top: 30px; }
+            .panel { border-radius: 20px; }
+            .chart { min-height: 255px; margin-top: 28px; padding-left: 0; padding-right: 0; }
+            .vertical-range { height: 180px; width: 36px; }
+            .controls { align-items: flex-start; flex-direction: column; }
+            .status { text-align: left; }
+        }
+    </style>
+</head>
+
+<body>
+    <main class="page">
+        <header>
+            <p class="kicker">Sleep sound / 01</p>
+            <h1>White Noise Cycle 🌙</h1>
+            <p>Shape a gentle looping sound with six volume points. Designed for sleep, focus, and masking background noise.</p>
+        </header>
+
+        <section class="panel" aria-label="White noise controls">
+            <div class="period-row">
+                <span class="label">Cycle length</span>
+                <span class="period-value"><output id="periodValue">5</output> sec</span>
+            </div>
+            <input id="periodRange" class="period-range" type="range" min="1" max="10" step="1" value="5" aria-label="Cycle length, 1 to 10 seconds">
+            <div class="range-scale"><span>1 sec</span><span>10 sec</span></div>
+            <div class="sound-row">
+                <span class="label">Sound type</span>
+                <select class="sound-select" id="soundType" aria-label="Choose a sound type">
+                    <option value="white">White noise</option>
+                    <option value="pink">Pink noise</option>
+                    <option value="brown">Brown noise</option>
+                    <option value="fan">Fan</option>
+                    <option value="rain">Rain</option>
+                    <option value="aircon">Air conditioner</option>
+                    <option value="stream">Stream</option>
+                </select>
+            </div>
+
+            <div class="chart" id="volumeChart" aria-label="6 volume points in the cycle"></div>
+
+            <div class="controls">
+                <button class="play-button" id="playButton" type="button"><span id="playIcon">▶</span><span id="playText">Start playing</span></button>
+                <div>
+                    <label class="display-toggle"><input id="displayToggle" type="checkbox" checked><span class="switch" aria-hidden="true"></span><span>Show playhead</span></label>
+                    <div class="status" id="status">Press start to enable sound</div>
+                </div>
+            </div>
+            <div class="share-row"><button class="reset-button" id="resetButton" type="button">Reset to default</button><button class="copy-button" id="copyButton" type="button">Copy settings URL</button></div>
+            <p class="hint">Each bar represents one part of the cycle. Drag the sliders to adjust them live. Your browser requires a click to enable audio the first time.</p>
+        </section>
+    </main>
+
+    <script>
+        (() => {
+            'use strict';
+
+            /* ---------- Constants ---------- */
+
+            // Order matters: the index is stored in shared settings URLs.
+            const SOUND_MODES = Object.freeze(['white', 'pink', 'brown', 'fan', 'rain', 'aircon', 'stream']);
+            const SEGMENT_COUNT = 6;
+            const DEFAULTS = Object.freeze({
+                period: 5,
+                volumes: Object.freeze([35, 68, 82, 55, 28, 40]),
+                showPlayhead: true,
+                sound: 'white'
+            });
+            const OUTPUT_LEVEL = 0.28;      // Gain applied at 100% volume
+            const COOKIE_NAME = 'whiteNoiseSetting';
+            const SUSPEND_DELAY_MS = 600;   // Suspend the audio clock after pausing to save battery
+
+            /* ---------- DOM ---------- */
+
+            const $ = (id) => document.getElementById(id);
+            const ui = {
+                periodRange: $('periodRange'),
+                periodValue: $('periodValue'),
+                volumeChart: $('volumeChart'),
+                playButton: $('playButton'),
+                playIcon: $('playIcon'),
+                playText: $('playText'),
+                status: $('status'),
+                displayToggle: $('displayToggle'),
+                copyButton: $('copyButton'),
+                resetButton: $('resetButton'),
+                soundType: $('soundType'),
+                cells: [],
+                sliders: [],
+                numbers: []
+            };
+
+            /* ---------- State ---------- */
+
+            const settings = {
+                period: DEFAULTS.period,
+                volumes: [...DEFAULTS.volumes],
+                showPlayhead: DEFAULTS.showPlayhead,
+                sound: DEFAULTS.sound
+            };
+
+            /* ---------- Settings persistence ----------
+               Format: period-v1-v2-v3-v4-v5-v6[-playhead[-soundIndex]]
+               The two trailing fields are optional for older shared links. */
+
+            function parseSetting(text) {
+                if (!text) return null;
+                const values = text.split('-').map(Number);
+                if (values.length < 7 || values.length > 9 || !values.every(Number.isInteger)) return null;
+
+                const [period, ...rest] = values;
+                const volumes = rest.slice(0, SEGMENT_COUNT);
+                const [playhead, soundIndex] = rest.slice(SEGMENT_COUNT);
+
+                if (period < 1 || period > 10) return null;
+                if (!volumes.every((volume) => volume >= 0 && volume <= 100)) return null;
+                if (playhead !== undefined && playhead !== 0 && playhead !== 1) return null;
+                if (soundIndex !== undefined && (soundIndex < 0 || soundIndex >= SOUND_MODES.length)) return null;
+
+                const parsed = { period, volumes };
+                if (playhead !== undefined) parsed.showPlayhead = playhead === 1;
+                if (soundIndex !== undefined) parsed.sound = SOUND_MODES[soundIndex];
+                return parsed;
+            }
+
+            function serializeSetting() {
+                return [
+                    settings.period,
+                    ...settings.volumes,
+                    settings.showPlayhead ? 1 : 0,
+                    SOUND_MODES.indexOf(settings.sound)
+                ].join('-');
+            }
+
+            function readCookie() {
+                const entry = document.cookie.split('; ').find((cookie) => cookie.startsWith(`${COOKIE_NAME}=`));
+                return entry ? entry.slice(COOKIE_NAME.length + 1) : null;
+            }
+
+            function writeCookie(value) {
+                document.cookie = `${COOKIE_NAME}=${value}; max-age=31536000; path=/; SameSite=Lax`;
+            }
+
+            function clearCookie() {
+                document.cookie = `${COOKIE_NAME}=; max-age=0; path=/; SameSite=Lax`;
+            }
+
+            // A valid URL setting wins (and is remembered); otherwise fall back to the cookie.
+            function loadSavedSettings() {
+                const urlSetting = new URLSearchParams(window.location.search).get('setting');
+                const fromUrl = parseSetting(urlSetting);
+                if (fromUrl) {
+                    Object.assign(settings, fromUrl);
+                    writeCookie(urlSetting);
+                    return;
+                }
+                const fromCookie = parseSetting(readCookie());
+                if (fromCookie) Object.assign(settings, fromCookie);
+            }
+
+            function persistSettings() {
+                const value = serializeSetting();
+                const url = new URL(window.location.href);
+                url.searchParams.set('setting', value);
+                window.history.replaceState({}, '', url);
+                writeCookie(value);
+            }
+
+            function clearPersistedSettings() {
+                clearCookie();
+                const url = new URL(window.location.href);
+                url.searchParams.delete('setting');
+                window.history.replaceState({}, '', url);
+            }
+
+            /* ---------- Noise generators ----------
+               Each generator returns one sample from a white-noise input and time.
+               `memory` carries filter state between samples. */
+
+            const GENERATORS = {
+                white: (white) => white,
+                pink: (white, time, memory) => {
+                    memory.pink = 0.997 * memory.pink + white * 0.055;
+                    return memory.pink * 2.7;
+                },
+                brown: (white, time, memory) => {
+                    memory.brown = (memory.brown + white * 0.018) / 1.018;
+                    return memory.brown * 3.2;
+                },
+                fan: (white, time) => white * 0.7 + Math.sin(time * 2 * Math.PI * 55) * 0.08,
+                rain: (white, time, memory) => {
+                    if (Math.random() < 0.002) memory.drop = 1;
+                    const sample = white * 0.16 + memory.drop * Math.sin(time * 2 * Math.PI * 2600) * 0.8;
+                    memory.drop *= 0.996;
+                    return sample;
+                },
+                aircon: (white, time) => white * 0.52
+                    + Math.sin(time * 2 * Math.PI * 58) * 0.1
+                    + Math.sin(time * 2 * Math.PI * 116) * 0.035,
+                stream: (white, time, memory) => {
+                    memory.brown = (memory.brown + white * 0.025) / 1.025;
+                    return white * 0.12 + memory.brown * 1.5 + Math.sin(time * 2 * Math.PI * 900) * Math.random() * 0.04;
+                }
+            };
+
+            // Optional low-pass filter that softens mechanical sounds.
+            const LOWPASS = { fan: 1100, aircon: 650 };
+            const LOOP_SECONDS = { stream: 8 };
+
+            /* ---------- Audio engine ----------
+               Graph: noise -> [lowpass] -> cycleGain -> masterGain -> speakers
+               The volume cycle is a looping control signal wired into cycleGain.gain,
+               so it runs on the audio thread and keeps going when the screen is off
+               or the tab is in the background (requestAnimationFrame would stop). */
+
+            const engine = {
+                context: null,
+                noiseSource: null,
+                noiseInput: null,   // First node after the noise source (filter or cycleGain)
+                filter: null,
+                cycleGain: null,
+                masterGain: null,
+                controlSource: null,
+                phaseOrigin: 0,     // Audio time at which cycle progress was 0
+                bufferCache: new Map(),
+                suspendTimer: null
+            };
+
+            function createEngine() {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContextClass) return false;
+                const context = new AudioContextClass();
+                engine.context = context;
+                engine.masterGain = context.createGain();
+                engine.masterGain.gain.value = 0;
+                engine.masterGain.connect(context.destination);
+                engine.cycleGain = context.createGain();
+                engine.cycleGain.gain.value = 0;  // The control signal supplies the actual gain
+                engine.cycleGain.connect(engine.masterGain);
+                return true;
+            }
+
+            function getNoiseBuffer(mode) {
+                if (engine.bufferCache.has(mode)) return engine.bufferCache.get(mode);
+                const { context } = engine;
+                const sampleRate = context.sampleRate;
+                const length = sampleRate * (LOOP_SECONDS[mode] || 4);
+                const buffer = context.createBuffer(1, length, sampleRate);
+                const data = buffer.getChannelData(0);
+                const generate = GENERATORS[mode] || GENERATORS.white;
+                const memory = { pink: 0, brown: 0, drop: 0 };
+                for (let i = 0; i < length; i += 1) {
+                    data[i] = generate(Math.random() * 2 - 1, i / sampleRate, memory);
+                }
+                engine.bufferCache.set(mode, buffer);
+                return buffer;
+            }
+
+            function setNoise(mode) {
+                const { context } = engine;
+                if (engine.noiseSource) {
+                    engine.noiseSource.stop();
+                    engine.noiseSource.disconnect();
+                }
+                if (engine.filter) {
+                    engine.filter.disconnect();
+                    engine.filter = null;
+                }
+
+                let input = engine.cycleGain;
+                if (LOWPASS[mode]) {
+                    engine.filter = context.createBiquadFilter();
+                    engine.filter.type = 'lowpass';
+                    engine.filter.frequency.value = LOWPASS[mode];
+                    engine.filter.Q.value = 0.7;
+                    engine.filter.connect(engine.cycleGain);
+                    input = engine.filter;
+                }
+
+                const source = context.createBufferSource();
+                source.buffer = getNoiseBuffer(mode);
+                source.loop = true;
+                source.connect(input);
+                source.start();
+                engine.noiseSource = source;
+            }
+
+            // One full cycle of the volume envelope, linearly blending each
+            // segment into the next (the last blends back into the first).
+            function buildControlBuffer() {
+                const { context } = engine;
+                // The envelope is smooth, so a modest sample rate is plenty.
+                const sampleRate = Math.min(context.sampleRate, 22050);
+                const length = Math.max(1, Math.round(settings.period * sampleRate));
+                const buffer = context.createBuffer(1, length, sampleRate);
+                const data = buffer.getChannelData(0);
+                const volumes = settings.volumes;
+                for (let i = 0; i < length; i += 1) {
+                    const position = (i / length) * SEGMENT_COUNT;
+                    const index = Math.floor(position);
+                    const blend = position - index;
+                    const current = volumes[index];
+                    const next = volumes[(index + 1) % SEGMENT_COUNT];
+                    data[i] = (current * (1 - blend) + next * blend) / 100;
+                }
+                return buffer;
+            }
+
+            function progressAt(time) {
+                const elapsed = (time - engine.phaseOrigin) / settings.period;
+                return elapsed - Math.floor(elapsed);
+            }
+
+            // Swaps in a freshly built envelope at the current cycle position, so
+            // edits to the sliders take effect live without jumping the playhead.
+            function refreshControlSignal() {
+                if (!engine.context) return;
+                const { context } = engine;
+                const when = context.currentTime + 0.005;
+                const source = context.createBufferSource();
+                source.buffer = buildControlBuffer();
+                source.loop = true;
+                source.connect(engine.cycleGain.gain);
+                source.start(when, progressAt(when) * settings.period);
+
+                const previous = engine.controlSource;
+                if (previous) {
+                    previous.onended = () => previous.disconnect();
+                    previous.stop(when);
+                }
+                engine.controlSource = source;
+            }
+
+            function setPeriod(seconds) {
+                if (engine.context) {
+                    // Keep the cycle position (as a fraction) when the length changes.
+                    const now = engine.context.currentTime;
+                    const progress = progressAt(now);
+                    settings.period = seconds;
+                    engine.phaseOrigin = now - progress * seconds;
+                } else {
+                    settings.period = seconds;
+                }
+            }
+
+            /* ---------- Playback ---------- */
+
+            let isPlaying = false;
+            let playheadFrame = null;
+            let activeCellIndex = -1;
+
+            function soundLabel() {
+                return ui.soundType.selectedOptions[0].textContent;
+            }
+
+            function setActiveCell(index) {
+                if (index === activeCellIndex) return;
+                if (activeCellIndex >= 0) ui.cells[activeCellIndex].classList.remove('active');
+                if (index >= 0) ui.cells[index].classList.add('active');
+                activeCellIndex = index;
+            }
+
+            // The playhead is purely visual; audio does not depend on this loop.
+            function drawPlayhead() {
+                if (!isPlaying || !settings.showPlayhead) {
+                    setActiveCell(-1);
+                    playheadFrame = null;
+                    return;
+                }
+                const progress = progressAt(engine.context.currentTime);
+                setActiveCell(Math.floor(progress * SEGMENT_COUNT) % SEGMENT_COUNT);
+                playheadFrame = requestAnimationFrame(drawPlayhead);
+            }
+
+            function startPlayheadLoop() {
+                if (playheadFrame === null) playheadFrame = requestAnimationFrame(drawPlayhead);
+            }
+
+            function updatePlayButton() {
+                ui.playButton.classList.toggle('is-playing', isPlaying);
+                ui.playIcon.textContent = isPlaying ? '❚❚' : '▶';
+                ui.playText.textContent = isPlaying ? 'Pause' : 'Start playing';
+            }
+
+            async function play() {
+                if (!engine.context) {
+                    if (!createEngine()) {
+                        ui.status.textContent = 'This browser does not support Web Audio.';
+                        return;
+                    }
+                    setNoise(settings.sound);
+                }
+                clearTimeout(engine.suspendTimer);
+                isPlaying = true;
+                updatePlayButton();
+                ui.status.textContent = `${soundLabel()} playing`;
+
+                try {
+                    if (engine.context.state !== 'running') await engine.context.resume();
+                } catch (error) {
+                    ui.status.textContent = 'Audio could not start. Please press play again.';
+                }
+                if (!isPlaying) return; // Paused while waiting for resume
+
+                // Each play restarts the cycle from segment 1.
+                const now = engine.context.currentTime;
+                engine.phaseOrigin = now;
+                refreshControlSignal();
+                const master = engine.masterGain.gain;
+                master.cancelScheduledValues(now);
+                master.setValueAtTime(master.value, now);
+                master.linearRampToValueAtTime(OUTPUT_LEVEL, now + 0.03);
+                startPlayheadLoop();
+            }
+
+            function pause() {
+                isPlaying = false;
+                updatePlayButton();
+                ui.status.textContent = 'Playback paused';
+                setActiveCell(-1);
+                if (!engine.context) return;
+                const now = engine.context.currentTime;
+                engine.masterGain.gain.cancelScheduledValues(now);
+                engine.masterGain.gain.setTargetAtTime(0, now, 0.08);
+                // Stop the audio clock after the fade-out so the device can idle.
+                engine.suspendTimer = setTimeout(() => {
+                    if (!isPlaying) engine.context.suspend().catch(() => {});
+                }, SUSPEND_DELAY_MS);
+            }
+
+            /* ---------- UI ---------- */
+
+            function buildVolumeChart() {
+                settings.volumes.forEach((volume, index) => {
+                    const cell = document.createElement('label');
+                    cell.className = 'volume-cell';
+                    cell.innerHTML = `<span class="volume-number"></span>`
+                        + `<input class="vertical-range" type="range" min="0" max="100" aria-label="Volume for segment ${index + 1}">`
+                        + `<span class="volume-name">${index + 1}</span>`;
+                    const slider = cell.querySelector('input');
+                    slider.addEventListener('input', () => {
+                        settings.volumes[index] = Number(slider.value);
+                        ui.numbers[index].textContent = `${slider.value}%`;
+                        persistSettings();
+                        if (isPlaying) refreshControlSignal();
+                    });
+                    ui.volumeChart.appendChild(cell);
+                    ui.cells.push(cell);
+                    ui.sliders.push(slider);
+                    ui.numbers.push(cell.querySelector('.volume-number'));
+                });
+            }
+
+            // Reflects the current settings in every control.
+            function renderSettings() {
+                ui.periodRange.value = settings.period;
+                ui.periodValue.textContent = settings.period;
+                settings.volumes.forEach((volume, index) => {
+                    ui.sliders[index].value = volume;
+                    ui.numbers[index].textContent = `${volume}%`;
+                });
+                ui.displayToggle.checked = settings.showPlayhead;
+                ui.soundType.value = settings.sound;
+            }
+
+            ui.periodRange.addEventListener('input', () => {
+                setPeriod(Number(ui.periodRange.value));
+                ui.periodValue.textContent = settings.period;
+                persistSettings();
+                if (isPlaying) refreshControlSignal();
+            });
+
+            ui.soundType.addEventListener('change', () => {
+                settings.sound = ui.soundType.value;
+                persistSettings();
+                if (!engine.context) return;
+                setNoise(settings.sound);
+                if (isPlaying) ui.status.textContent = `${soundLabel()} playing`;
+            });
+
+            ui.displayToggle.addEventListener('change', () => {
+                settings.showPlayhead = ui.displayToggle.checked;
+                persistSettings();
+                if (settings.showPlayhead && isPlaying) startPlayheadLoop();
+                else setActiveCell(-1);
+            });
+
+            ui.playButton.addEventListener('click', () => {
+                if (isPlaying) pause();
+                else play();
+            });
+
+            ui.copyButton.addEventListener('click', async () => {
+                persistSettings();
+                try {
+                    await navigator.clipboard.writeText(window.location.href);
+                    ui.copyButton.textContent = 'Settings URL copied';
+                } catch (error) {
+                    ui.copyButton.textContent = 'Copy from the address bar';
+                }
+                setTimeout(() => { ui.copyButton.textContent = 'Copy settings URL'; }, 1800);
+            });
+
+            ui.resetButton.addEventListener('click', () => {
+                const previousSound = settings.sound;
+                setPeriod(DEFAULTS.period);
+                settings.volumes = [...DEFAULTS.volumes];
+                settings.showPlayhead = DEFAULTS.showPlayhead;
+                settings.sound = DEFAULTS.sound;
+                renderSettings();
+                setActiveCell(-1);
+                clearPersistedSettings();
+
+                if (engine.context && previousSound !== settings.sound) setNoise(settings.sound);
+                if (isPlaying) {
+                    // Restart the cycle from segment 1, as on a fresh play.
+                    engine.phaseOrigin = engine.context.currentTime;
+                    refreshControlSignal();
+                    startPlayheadLoop();
+                }
+                ui.status.textContent = 'Defaults restored';
+            });
+
+            /* ---------- Init ---------- */
+
+            loadSavedSettings();
+            buildVolumeChart();
+            renderSettings();
+        })();
+    </script>
+</body>
+</html>

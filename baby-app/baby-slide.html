@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <!-- Full-screen mobile layout with zoom disabled to prevent accidental input -->
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <!-- iOS Web App settings -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+    <title>Baby Slide ⭕</title>
+    <!-- Load only the shared modules used by this activity. -->
+    <link rel="stylesheet" href="common.css">
+    <script src="modules/audio.js"></script>
+    <script src="modules/model.js"></script>
+    <script src="modules/visual.js"></script>
+    <style>
+        body {
+            background: linear-gradient(135deg, #FFF6E9 0%, #E3F2FD 50%, #F3E5F5 100%);
+        }
+
+        /* Title and helper text */
+        .header {
+            position: absolute;
+            top: 6%;
+            width: 100%;
+            text-align: center;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: clamp(2rem, 6vw, 3.2rem);
+            color: #2C3E50;
+            text-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            font-weight: 800;
+            letter-spacing: 2px;
+        }
+
+        p.subtitle {
+            margin: 8px 0 0 0;
+            font-size: clamp(1rem, 3.5vw, 1.4rem);
+            color: #6C7A89;
+            font-weight: 600;
+        }
+
+        /* The anchor is moved by JS with a GPU-friendly translate3d;
+           the circle inside handles centering, scaling, and the pulse. */
+        .circle-anchor {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 0;
+            height: 0;
+            z-index: 10;
+            will-change: transform;
+        }
+
+        /* Outlined circle (approximately one quarter of the screen) */
+        .draggable-circle {
+            position: absolute;
+            width: 50vmin;
+            height: 50vmin;
+            border: 6.25vmin solid var(--circle-color, #1A1A1A);
+            border-radius: 50%;
+            background-color: transparent;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18), inset 0 0 0 4px rgba(255, 255, 255, 0.5);
+            transform: translate(-50%, -50%) scale(1);
+            cursor: grab;
+            touch-action: none;
+            transition: transform 0.15s ease-out, box-shadow 0.15s ease-out, border-color 0.4s ease;
+        }
+
+        /* Circle while dragging */
+        .draggable-circle.dragging {
+            cursor: grabbing;
+            transform: translate(-50%, -50%) scale(1.1);
+            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.28), inset 0 0 0 4px rgba(255, 255, 255, 0.8);
+        }
+
+        /* Idle pulse animation to invite interaction */
+        .draggable-circle.pulse {
+            animation: pulseIdle 2.5s infinite ease-in-out;
+        }
+
+        @keyframes pulseIdle {
+            0%, 100% {
+                transform: translate(-50%, -50%) scale(1);
+            }
+
+            50% {
+                transform: translate(-50%, -50%) scale(1.06);
+            }
+        }
+
+        /* Visual marker for the central gravity point */
+        .center-target {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: rgba(0, 0, 0, 0.08);
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.05);
+            pointer-events: none;
+            z-index: 1;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Header -->
+    <div class="header">
+        <h1>Baby Slide ⭕</h1>
+        <p class="subtitle">Slide off the screen and come back from the other side! 💫</p>
+    </div>
+
+    <!-- Central gravity guide -->
+    <div class="center-target"></div>
+
+    <!-- Outlined circle -->
+    <div class="circle-anchor" id="circleAnchor">
+        <div class="draggable-circle pulse" id="circle"></div>
+    </div>
+
+    <script>
+        (() => {
+            'use strict';
+
+            // Physics constants, tuned per 60 fps frame (the original feel).
+            const PHYSICS = Object.freeze({
+                gravity: 0.0035,       // Pull toward the center per frame
+                damping: 0.955,        // Velocity retained per frame
+                releaseBoost: 1.35,    // Extra momentum when the finger lets go
+                wrapMargin: 50,        // Distance beyond an edge before wrapping
+                trailSpeed: 1.2,       // Minimum speed for sparkle trails
+                settleDistance: 3,
+                settleSpeed: 0.1,
+                staleMoveMs: 100       // A finger held still this long releases with no throw
+            });
+            const FRAME_MS = 1000 / 60;
+
+            const anchor = document.getElementById('circleAnchor');
+            const circle = document.getElementById('circle');
+
+            const state = {
+                x: window.innerWidth / 2,
+                y: window.innerHeight / 2,
+                vx: 0,
+                vy: 0,
+                dragPointerId: null,
+                lastPointerX: 0,
+                lastPointerY: 0,
+                lastMoveTime: 0,
+                color: BabyModel.randomItem(BabyModel.tapColors)
+            };
+            let frameId = null;
+            let lastFrameTime = 0;
+
+            circle.style.setProperty('--circle-color', state.color);
+
+            function render() {
+                anchor.style.transform = `translate3d(${state.x}px, ${state.y}px, 0)`;
+            }
+
+            function isDragging() {
+                return state.dragPointerId !== null;
+            }
+
+            function centerCircle() {
+                state.x = window.innerWidth / 2;
+                state.y = window.innerHeight / 2;
+                state.vx = 0;
+                state.vy = 0;
+                render();
+            }
+
+            // Change the circle's color each time it wraps around the screen.
+            function changeCircleColor() {
+                state.color = BabyModel.nextColor(state.color);
+                circle.style.setProperty('--circle-color', state.color);
+            }
+
+            function wrapAroundEdges() {
+                const margin = PHYSICS.wrapMargin;
+                const width = window.innerWidth;
+                const height = window.innerHeight;
+                let wrapped = false;
+
+                if (state.y < -margin) { state.y = height + margin; wrapped = true; }
+                else if (state.y > height + margin) { state.y = -margin; wrapped = true; }
+
+                if (state.x < -margin) { state.x = width + margin; wrapped = true; }
+                else if (state.x > width + margin) { state.x = -margin; wrapped = true; }
+
+                if (wrapped) {
+                    changeCircleColor();
+                    WebAudioEngine.playArpeggio();
+                    ParticleEngine.createExplosion(state.x, state.y);
+                }
+            }
+
+            // Advances the simulation by `steps` 60 fps frames (fractional on 120 Hz
+            // displays), so the motion feels the same at any refresh rate.
+            function stepPhysics(steps) {
+                const centerX = window.innerWidth / 2;
+                const centerY = window.innerHeight / 2;
+
+                state.vx += (centerX - state.x) * PHYSICS.gravity * steps;
+                state.vy += (centerY - state.y) * PHYSICS.gravity * steps;
+
+                const damping = Math.pow(PHYSICS.damping, steps);
+                state.vx *= damping;
+                state.vy *= damping;
+
+                state.x += state.vx * steps;
+                state.y += state.vy * steps;
+
+                wrapAroundEdges();
+
+                const speed = Math.hypot(state.vx, state.vy);
+                if (speed > PHYSICS.trailSpeed) {
+                    ParticleEngine.createTrail(state.x, state.y);
+                }
+
+                const distToCenter = Math.hypot(centerX - state.x, centerY - state.y);
+                return distToCenter < PHYSICS.settleDistance && speed < PHYSICS.settleSpeed;
+            }
+
+            function tick(now) {
+                // Cap the step so returning from a background tab does not teleport the circle.
+                const steps = Math.min(3, (now - lastFrameTime) / FRAME_MS);
+                lastFrameTime = now;
+
+                const settled = stepPhysics(steps);
+                if (settled) {
+                    centerCircle();
+                    circle.classList.add('pulse');
+                    frameId = null;
+                    return;
+                }
+                render();
+                frameId = requestAnimationFrame(tick);
+            }
+
+            // The loop only runs while the circle is free and moving; it sleeps when settled.
+            function startSimulation() {
+                if (frameId !== null) return;
+                lastFrameTime = performance.now();
+                frameId = requestAnimationFrame(tick);
+            }
+
+            function stopSimulation() {
+                if (frameId === null) return;
+                cancelAnimationFrame(frameId);
+                frameId = null;
+            }
+
+            circle.addEventListener('pointerdown', (event) => {
+                if (isDragging()) return;
+                WebAudioEngine.playTone(440, 0.1, 'sine', true);
+
+                stopSimulation();
+                state.dragPointerId = event.pointerId;
+                state.vx = 0;
+                state.vy = 0;
+                state.x = event.clientX;
+                state.y = event.clientY;
+                state.lastPointerX = event.clientX;
+                state.lastPointerY = event.clientY;
+                state.lastMoveTime = event.timeStamp;
+
+                circle.setPointerCapture(event.pointerId);
+                circle.classList.remove('pulse');
+                circle.classList.add('dragging');
+                render();
+            });
+
+            circle.addEventListener('pointermove', (event) => {
+                if (event.pointerId !== state.dragPointerId) return;
+
+                // Blend the latest movement into the velocity to build momentum.
+                const deltaX = event.clientX - state.lastPointerX;
+                const deltaY = event.clientY - state.lastPointerY;
+                state.vx = state.vx * 0.2 + deltaX * 0.8;
+                state.vy = state.vy * 0.2 + deltaY * 0.8;
+
+                state.x = event.clientX;
+                state.y = event.clientY;
+                state.lastPointerX = event.clientX;
+                state.lastPointerY = event.clientY;
+                state.lastMoveTime = event.timeStamp;
+                render();
+
+                // Create a colorful drag trail
+                ParticleEngine.createTrail(state.x, state.y);
+            });
+
+            function handlePointerUp(event) {
+                if (event.pointerId !== state.dragPointerId) return;
+                state.dragPointerId = null;
+                circle.classList.remove('dragging');
+
+                if (event.timeStamp - state.lastMoveTime > PHYSICS.staleMoveMs) {
+                    // The finger paused before lifting, so drop the stale velocity.
+                    state.vx = 0;
+                    state.vy = 0;
+                } else {
+                    state.vx *= PHYSICS.releaseBoost;
+                    state.vy *= PHYSICS.releaseBoost;
+                }
+                startSimulation();
+            }
+
+            circle.addEventListener('pointerup', handlePointerUp);
+            circle.addEventListener('pointercancel', handlePointerUp);
+
+            window.addEventListener('resize', () => {
+                if (!isDragging() && frameId === null) centerCircle();
+            });
+
+            centerCircle();
+        })();
+    </script>
+</body>
+
+</html>

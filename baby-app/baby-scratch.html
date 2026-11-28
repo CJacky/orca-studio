@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+    <title>Baby Scratch 🎧</title>
+    <link rel="stylesheet" href="common.css">
+    <script src="modules/audio.js"></script>
+    <script src="modules/visual.js"></script>
+    <style>
+        :root { --ink: #202238; --pink: #ff7ba8; --blue: #9edcff; }
+        body { color: var(--ink); background: linear-gradient(145deg, #fff7dc 0%, #ffd9e6 53%, #ccecff 100%); }
+        .stage { position: relative; width: 100vw; height: 100vh; overflow: hidden; text-align: center; }
+        .intro { position: absolute; top: clamp(22px, 7vh, 64px); left: 0; width: 100%; z-index: 5; pointer-events: none; }
+        h1 { margin: 0; font-size: clamp(2rem, 7vw, 3.8rem); font-weight: 900; line-height: 1; letter-spacing: .05em; text-shadow: 0 4px 0 rgba(255,255,255,.8); }
+        .subtitle { margin: 10px 18px 0; color: #735a75; font-size: clamp(1rem, 3.5vw, 1.35rem); font-weight: 700; }
+        .turntable { position: absolute; left: 50%; bottom: -1px; width: min(96vw, 780px); height: min(52vw, 400px); min-height: 245px; background: linear-gradient(180deg, rgba(255,255,255,.65), rgba(255,255,255,.2)); border: 3px solid rgba(255,255,255,.75); border-bottom: 0; border-radius: 52% 52% 0 0 / 27% 27% 0 0; box-shadow: 0 -16px 35px rgba(89,57,82,.16), inset 0 8px 0 rgba(255,255,255,.35); transform: translateX(-50%); }
+        .record { position: absolute; left: 50%; top: 100%; width: 160vh; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 50% 50%, #ffcf5a 0 7%, #ff7ba8 7.5% 12%, #282b46 12.5% 13%, #101220 13.5% 29%, #252943 29.5% 30%, #0c0d18 30.5% 44%, #23263d 44.5% 45%, #090a13 45.5% 64%, #1f2136 64.5% 65%, #080911 65.5% 100%); border: 7px solid #090a13; box-shadow: 0 -8px 0 rgba(255,255,255,.12), 0 12px 30px rgba(0,0,0,.3); transform: translate(-50%, -50%) rotate(0deg); touch-action: none; will-change: transform; }
+        .record::after { content: ''; position: absolute; inset: 11%; border: 1px solid rgba(255,255,255,.12); border-radius: 50%; box-shadow: inset 0 0 0 22px rgba(255,255,255,.025), inset 0 0 0 42px rgba(255,255,255,.025); }
+        .label { position: absolute; left: 50%; top: 50%; width: 13%; aspect-ratio: 1; border-radius: 50%; background: #ffcf5a; transform: translate(-50%, -50%); box-shadow: inset 0 0 0 8px rgba(255,255,255,.16); }
+        .tonearm { position: absolute; top: 0; right: 3%; z-index: 3; width: 52%; height: 100%; pointer-events: none; overflow: visible; filter: drop-shadow(5px 8px 8px rgba(0,0,0,.24)); }
+        .tonearm svg { width: 100%; height: 100%; overflow: visible; }
+        .tonearm .arm-shadow { fill: none; stroke: #493952; stroke-width: 19; stroke-linecap: round; stroke-linejoin: round; opacity: .9; }
+        .tonearm .arm { fill: none; stroke: url(#armMetal); stroke-width: 13; stroke-linecap: round; stroke-linejoin: round; }
+        .tonearm .pivot { fill: url(#pivotMetal); stroke: #3b2f48; stroke-width: 5; }
+        .tonearm .pivot-cap { fill: #fff; opacity: .8; }
+        .tonearm .cartridge { fill: url(#cartridgePink); stroke: #713452; stroke-width: 4; }
+        .tonearm .stylus { stroke: #2d2435; stroke-width: 4; stroke-linecap: round; }
+        .spark { position: absolute; z-index: 8; pointer-events: none; animation: pop .8s ease-out forwards; }
+        @keyframes pop { 0% { opacity: 1; transform: translate(-50%, -50%) scale(.4) rotate(-10deg); } 100% { opacity: 0; transform: translate(-50%, -110px) scale(1.2) rotate(10deg); } }
+        @media (max-height: 650px) { .turntable { height: 285px; } }
+    </style>
+</head>
+<body>
+    <main class="stage">
+        <div class="intro"><h1>Baby Scratch 🎧</h1></div>
+        <div class="turntable" id="turntable">
+            <div class="tonearm" aria-hidden="true">
+                <svg viewBox="0 0 240 360" role="img" aria-label="DJ tonearm">
+                    <defs>
+                        <linearGradient id="armMetal" x1="0" x2="1">
+                            <stop offset="0" stop-color="#665575" />
+                            <stop offset=".4" stop-color="#ffffff" />
+                            <stop offset=".72" stop-color="#c8bbd2" />
+                            <stop offset="1" stop-color="#514362" />
+                        </linearGradient>
+                        <radialGradient id="pivotMetal" cx="35%" cy="28%">
+                            <stop offset="0" stop-color="#ffffff" />
+                            <stop offset=".28" stop-color="#d7c9df" />
+                            <stop offset=".7" stop-color="#786582" />
+                            <stop offset="1" stop-color="#463751" />
+                        </radialGradient>
+                        <linearGradient id="cartridgePink" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0" stop-color="#ffb4ca" />
+                            <stop offset=".7" stop-color="#e9578c" />
+                            <stop offset="1" stop-color="#ad3c69" />
+                        </linearGradient>
+                    </defs>
+                    <path class="arm-shadow" d="M190 43 C194 101 184 142 145 174 C115 198 78 212 71 266" />
+                    <path class="arm" d="M190 43 C194 101 184 142 145 174 C115 198 78 212 71 266" />
+                    <circle class="pivot" cx="190" cy="43" r="30" />
+                    <circle class="pivot-cap" cx="181" cy="34" r="7" />
+                    <g transform="translate(45 258) rotate(-13 27 17)">
+                        <rect class="cartridge" width="55" height="35" rx="10" />
+                        <line class="stylus" x1="38" y1="29" x2="47" y2="47" />
+                    </g>
+                </svg>
+            </div>
+            <div class="record" id="record" role="slider" aria-label="Scratch the vinyl record" tabindex="0"><div class="label"></div></div>
+        </div>
+    </main>
+    <script>
+        const record = document.getElementById('record');
+        let dragging = false;
+        let lastDirection = 1;
+        let stopTimer = null;
+        let lastTime = 0;
+        let lastAngle = 0;
+        const scratchDeck = WebAudioEngine.createScratchDeck();
+
+        function getAngle(x, y, centerX, centerY) {
+            return Math.atan2(y - centerY, x - centerX);
+        }
+
+        function sparkle(x, y) {
+            const spark = document.createElement('span');
+            spark.className = 'spark';
+            spark.textContent = ['✨', '🎵', '💫', '⭐'][Math.floor(Math.random() * 4)];
+            spark.style.left = `${x}px`;
+            spark.style.top = `${y}px`;
+            spark.style.fontSize = `${20 + Math.random() * 20}px`;
+            document.body.appendChild(spark);
+            setTimeout(() => spark.remove(), 800);
+        }
+
+        function scratch(event) {
+            const bounds = record.getBoundingClientRect();
+            const currentAngle = getAngle(event.clientX, event.clientY, bounds.left + bounds.width / 2, bounds.top + bounds.height / 2);
+            let deltaAngle = currentAngle - lastAngle;
+            if (deltaAngle > Math.PI) deltaAngle -= Math.PI * 2;
+            if (deltaAngle < -Math.PI) deltaAngle += Math.PI * 2;
+            if (!deltaAngle) return;
+            const now = performance.now();
+            const elapsed = Math.max(8, now - lastTime);
+            const angularVelocity = Math.abs(deltaAngle) / elapsed;
+            const playbackRate = Math.max(.2, Math.min(3, .2 + angularVelocity * 180));
+            lastDirection = deltaAngle < 0 ? -1 : 1;
+            record.setPointerCapture(event.pointerId);
+            ParticleEngine.createTrail(event.clientX, event.clientY, { colors: ['#ff7ba8', '#ffcf5a', '#9edcff'], frequency: .5 });
+            scratchDeck?.move(lastDirection, playbackRate);
+            lastAngle = currentAngle;
+            lastTime = now;
+            clearTimeout(stopTimer);
+            stopTimer = setTimeout(() => scratchDeck?.stop(), 140);
+        }
+
+        record.addEventListener('pointerdown', event => {
+            event.preventDefault();
+            dragging = true;
+            const bounds = record.getBoundingClientRect();
+            lastAngle = getAngle(event.clientX, event.clientY, bounds.left + bounds.width / 2, bounds.top + bounds.height / 2);
+            lastTime = performance.now();
+            clearTimeout(stopTimer);
+            record.classList.add('dragging');
+        });
+        record.addEventListener('pointermove', event => { if (dragging) scratch(event); });
+        function endScratch(event) {
+            if (!dragging) return;
+            dragging = false;
+            record.releasePointerCapture?.(event.pointerId);
+            record.classList.remove('dragging');
+            clearTimeout(stopTimer);
+            scratchDeck?.stop();
+            sparkle(event.clientX, event.clientY);
+        }
+        record.addEventListener('pointerup', endScratch);
+        record.addEventListener('pointercancel', endScratch);
+        record.addEventListener('keydown', event => {
+            if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+            event.preventDefault();
+            const direction = event.key === 'ArrowRight' ? 1 : -1;
+            scratchDeck?.move(direction, 1.4);
+        });
+        record.addEventListener('keyup', event => {
+            if (['ArrowLeft', 'ArrowRight'].includes(event.key)) scratchDeck?.stop();
+        });
+    </script>
+</body>
+</html>
