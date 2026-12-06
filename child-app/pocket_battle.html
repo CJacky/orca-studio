@@ -1796,7 +1796,16 @@
       }
       rematchBtn.disabled = false;
       showPanel('RESULT');
-      mainBtnLabel.textContent = '對戰結束';
+      // The big A button doubles as "rematch" so kids are never left without an obvious next step
+      mainBtn.disabled = false;
+      mainBtnLabel.textContent = '再戰一場 (A)';
+    }
+
+    function showWaitingForRematch() {
+      rematchBtn.disabled = true;
+      mainBtn.disabled = true;
+      mainBtnLabel.textContent = '等待對手同意再戰...';
+      document.getElementById('result-sub').textContent = '等待對手同意再戰...';
     }
 
     /**
@@ -1845,27 +1854,32 @@
       if (state.playerHp <= 0) document.getElementById('player-sprite-wrap').classList.add('anim-faint');
       showResultPanel();
       if (s.you.rematch) {
-        rematchBtn.disabled = true;
-        document.getElementById('result-sub').textContent = '等待對手同意再戰...';
+        showWaitingForRematch();
       } else if (s.opp.rematch) {
         document.getElementById('result-sub').textContent = '對手想再戰一場！';
       }
     }
 
     // Rematch and reselect partner buttons
-    rematchBtn.addEventListener('click', () => {
-      if (state.phase !== 'RESULT') return;
+    function requestRematch() {
+      if (state.phase !== 'RESULT' || rematchBtn.disabled) return;
       if (state.mode === 'LINK') {
         // Both trainers must agree; the server sends battle_start when they do
         if (link.send({ type: 'rematch' })) {
           sfx.playBlip();
-          rematchBtn.disabled = true;
-          document.getElementById('result-sub').textContent = '等待對手同意再戰...';
+          showWaitingForRematch();
         }
         return;
       }
+      rematchBtn.disabled = true;
+      mainBtn.disabled = true;
       sfx.playBattleStart();
       playBlindsTransition(() => startBattlePhase());
+    }
+
+    rematchBtn.addEventListener('click', requestRematch);
+    mainBtn.addEventListener('click', () => {
+      if (state.phase === 'RESULT') requestRematch();
     });
 
     reselectBtn.addEventListener('click', () => {
