@@ -60,16 +60,14 @@ Entry point: [`child-app/pocket_battle.html`](child-app/pocket_battle.html)
 - Reloading or briefly losing connection restores the current battle (per-tab `sessionStorage` token).
 - Without a reachable server it falls back to single-device mode against a computer opponent.
 
-The rules live in [`child-app/modules/battle-core.js`](child-app/modules/battle-core.js) and are shared by the page and the server. The server is a Cloudflare Worker plus the `LinkCableArena` Durable Object in [`child-app/link-cable/`](child-app/link-cable/):
+The rules live in [`child-app/modules/battle-core.js`](child-app/modules/battle-core.js) and are shared by the page and the server. The server code (a Cloudflare Worker entry plus the `LinkCableArena` Durable Object) is in [`child-app/link-cable/`](child-app/link-cable/). It runs inside the same `orca-studio` Worker that serves the site, configured by [`wrangler.jsonc`](wrangler.jsonc) at the repo root: `/link` is the WebSocket endpoint and every other path is a static asset, so the page connects to `wss://<current host>/link`. Cloudflare Workers Builds redeploys both on every push to `main`; [`.assetsignore`](.assetsignore) keeps the server code out of the public assets.
 
 ```bash
-cd child-app/link-cable
-npm install
-npx wrangler dev                 # local server on :8787
-npx wrangler deploy              # needs a Cloudflare account
+cd child-app/link-cable && npm install && cd ../..
+npx --prefix child-app/link-cable wrangler dev   # site + link server on http://localhost:8787
 ```
 
-Test locally with a static server on port 8080 and two tabs open at `http://localhost:8080/child-app/pocket_battle.html?ws=ws://localhost:8787/link`. After deploying, set `LINK_WS_URL` in `pocket_battle.html` to the Worker URL (for example `wss://pocket-battle-link.<account>.workers.dev/link`) and add any extra page origins to `ALLOWED_ORIGINS` in `wrangler.toml`.
+Open two tabs at `http://localhost:8787/child-app/pocket_battle.html` to test pairing locally. Add any extra page origins to `ALLOWED_ORIGINS` in `wrangler.jsonc`.
 
 ## Pages
 

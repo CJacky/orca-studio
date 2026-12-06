@@ -1,0 +1,28 @@
+// Orca Studio: one Worker serves the static site and the Pocket Battle link cable server.
+// Deployed by Cloudflare Workers Builds on every push (deploy command: npx wrangler deploy).
+{
+  "name": "orca-studio",
+  "main": "child-app/link-cable/src/index.js",
+  "compatibility_date": "2026-11-01",
+
+  "assets": {
+    // Whole repo is the site; files excluded in .assetsignore are never uploaded
+    "directory": ".",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    // Only the WebSocket endpoint reaches the Worker code; everything else is a static asset
+    "run_worker_first": ["/link"]
+  },
+
+  "vars": {
+    // Comma-separated page origins allowed to open the WebSocket.
+    // Any http://localhost:* or http://127.0.0.1:* origin is always allowed for local testing.
+    "ALLOWED_ORIGINS": "https://www.orca-studio.dev,https://orca-studio.dev"
+  },
+
+  "durable_objects": {
+    "bindings": [{ "name": "ARENA", "class_name": "LinkCableArena" }]
+  },
+
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["LinkCableArena"] }]
+}

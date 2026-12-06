@@ -1,4 +1,5 @@
-// Edge entry: accepts the WebSocket upgrade and routes it to the lobby
+// Edge entry: serves the static site and accepts the /link WebSocket upgrade,
+// then routes it to the lobby
 // Durable Object of the caller's Cloudflare data center (colo), so players
 // standing next to each other land in the same matchmaking pool.
 export { LinkCableArena } from './arena.js';
@@ -22,11 +23,8 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
-    if (url.pathname !== '/link') {
-      return new Response('Pocket Battle link cable endpoint. Connect via WebSocket at /link.', {
-        status: 404
-      });
-    }
+    // Everything except the link endpoint is the static site
+    if (url.pathname !== '/link') return env.ASSETS.fetch(request);
     if (request.headers.get('Upgrade') !== 'websocket') {
       return new Response('Expected WebSocket upgrade', { status: 426 });
     }

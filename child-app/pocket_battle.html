@@ -1003,12 +1003,14 @@
      * ============================================================================
      * 5. Link Cable Client (WebSocket to the LinkCableArena Durable Object)
      * ============================================================================
-     * Set LINK_WS_URL after deploying child-app/link-cable, e.g.
-     *   wss://pocket-battle-link.<account>.workers.dev/link
+     * The site Worker (wrangler.jsonc at the repo root) serves this page and the
+     * link endpoint on the same origin, so the server lives at /link.
      * It can be overridden per page load with ?ws=ws://localhost:8787/link.
      * When no server is reachable the game falls back to single-device mode.
      */
-    const LINK_WS_URL = 'wss://pocket-battle-link.cjacky97.workers.dev/link';
+    const LINK_WS_URL = location.protocol.startsWith('http')
+      ? `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/link`
+      : '';
     const SEEK_TIMEOUT_MS = 4500; // server window is 4s, plus network slack
     const TOKEN_KEY = 'pocketBattle.trainerToken';
 
