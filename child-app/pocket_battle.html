@@ -1,0 +1,1886 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>POCKET BATTLE YELLOW - 寶可夢黃版對戰機</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&display=swap');
+
+    :root {
+      /* Classic Game Boy Yellow 4-shade warm gold palette */
+      --gb-light: #f4e87c;
+      --gb-mid-light: #c8be58;
+      --gb-shadow: #888038;
+      --gb-dark: #383818;
+      --gb-ink: #181808;
+      /* Pikachu yellow console shell */
+      --shell-yellow: #f7c600;
+      --shell-shadow: #c79a00;
+      --shell-highlight: #ffe047;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      touch-action: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #1c1b22;
+      font-family: 'DotGothic16', monospace;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Handheld console shell container */
+    .gb-shell {
+      width: 100%;
+      height: 100%;
+      max-width: 440px;
+      max-height: 860px;
+      background: linear-gradient(145deg, var(--shell-highlight) 0%, var(--shell-yellow) 18%, var(--shell-yellow) 85%, var(--shell-shadow) 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 12px 16px 20px;
+      position: relative;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75), inset 0 2px 4px rgba(255, 255, 255, 0.6);
+    }
+
+    @media (min-width: 480px) {
+      .gb-shell {
+        height: 94vh;
+        border-radius: 20px 20px 56px 20px;
+        border: 4px solid #9c7800;
+      }
+    }
+
+    /* Top infrared / link cable sensor port */
+    .ir-port {
+      width: 64px;
+      height: 10px;
+      background: #2b0808;
+      border-radius: 0 0 6px 6px;
+      margin: -12px auto 4px;
+      border: 2px solid #8a6b00;
+      border-top: none;
+      position: relative;
+      overflow: hidden;
+      transition: box-shadow 0.2s;
+    }
+    .ir-port.active {
+      background: #ff2a2a;
+      box-shadow: 0 4px 16px #ff3b3b, 0 0 8px #ff8080;
+    }
+
+    /* Dark gray screen bezel */
+    .screen-bezel {
+      background: #3a3a42;
+      border-radius: 12px 12px 36px 12px;
+      padding: 12px 14px 14px;
+      box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.6), 0 2px 0 rgba(255, 255, 255, 0.35);
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .bezel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10px;
+      color: #b0b0ba;
+      letter-spacing: 0.08em;
+      margin-bottom: 6px;
+      font-family: 'Press Start 2P', monospace;
+    }
+
+    .power-led {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ff2e2e;
+      box-shadow: 0 0 6px #ff2e2e;
+      display: inline-block;
+      margin-right: 5px;
+    }
+
+    /* Dot-matrix LCD screen */
+    .lcd-screen {
+      background-color: var(--gb-light);
+      color: var(--gb-ink);
+      flex: 1;
+      border: 4px solid #222218;
+      border-radius: 4px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: inset 0 0 18px rgba(72, 72, 32, 0.28);
+      /* Subtle dot-matrix pixel grid texture */
+      background-image:
+        linear-gradient(to right, rgba(24, 24, 8, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(24, 24, 8, 0.04) 1px, transparent 1px);
+      background-size: 3px 3px;
+    }
+
+    /* Black-and-white invert flash effect */
+    .lcd-screen.invert-flash {
+      filter: invert(1);
+    }
+
+    /* Classic Pokemon double-line border dialog box */
+    .pk-box {
+      background: var(--gb-light);
+      border: 3px solid var(--gb-ink);
+      border-radius: 6px;
+      box-shadow: inset 0 0 0 2px var(--gb-light), inset 0 0 0 4px var(--gb-ink);
+      padding: 8px 10px;
+    }
+
+    /* Classic status panel single-corner bracket style */
+    .stat-panel {
+      border-left: 3px solid var(--gb-ink);
+      border-bottom: 3px solid var(--gb-ink);
+      padding: 4px 8px;
+      background: rgba(244, 232, 124, 0.85);
+      position: relative;
+    }
+    .stat-panel::after {
+      content: '';
+      position: absolute;
+      right: -2px;
+      bottom: -5px;
+      width: 0;
+      height: 0;
+      border-top: 5px solid transparent;
+      border-bottom: 5px solid transparent;
+      border-left: 8px solid var(--gb-ink);
+    }
+
+    .stat-panel-enemy {
+      border-left: 3px solid var(--gb-ink);
+      border-bottom: 3px solid var(--gb-ink);
+      padding: 4px 8px;
+      background: rgba(244, 232, 124, 0.85);
+      position: relative;
+    }
+
+    /* HP bar container */
+    .hp-bar-wrap {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--gb-ink);
+      padding: 2px 4px;
+      border-radius: 3px;
+    }
+    .hp-label {
+      color: var(--gb-light);
+      font-family: 'Press Start 2P', monospace;
+      font-size: 8px;
+      line-height: 1;
+    }
+    .hp-track {
+      flex: 1;
+      height: 7px;
+      background: #484820;
+      border: 1px solid var(--gb-light);
+      overflow: hidden;
+    }
+    .hp-fill {
+      height: 100%;
+      width: 100%;
+      background-color: #28a828; /* Green HP */
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.3s;
+    }
+    .hp-fill.yellow {
+      background-color: #d89800; /* Yellow HP */
+    }
+    .hp-fill.red {
+      background-color: #d82828; /* Red HP */
+    }
+
+    /* Venetian blinds encounter transition overlay */
+    .blinds-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 40;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+    }
+    .blind-bar {
+      flex: 1;
+      background: var(--gb-ink);
+      transform: scaleX(0);
+      transition: transform 0.28s ease-in-out;
+    }
+    .blind-bar:nth-child(odd) { transform-origin: left; }
+    .blind-bar:nth-child(even) { transform-origin: right; }
+    .blinds-overlay.active .blind-bar {
+      transform: scaleX(1);
+    }
+
+    /* Battle animation keyframes */
+    @keyframes idleBob {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-3px); }
+    }
+    .sprite-idle {
+      animation: idleBob 1.1s steps(2, end) infinite;
+    }
+
+    @keyframes lungePlayer {
+      0% { transform: translate(0, 0); }
+      40% { transform: translate(28px, -18px); }
+      100% { transform: translate(0, 0); }
+    }
+    .anim-lunge-player {
+      animation: lungePlayer 0.35s ease-out;
+    }
+
+    @keyframes lungeEnemy {
+      0% { transform: translate(0, 0); }
+      40% { transform: translate(-28px, 18px); }
+      100% { transform: translate(0, 0); }
+    }
+    .anim-lunge-enemy {
+      animation: lungeEnemy 0.35s ease-out;
+    }
+
+    @keyframes hitBlink {
+      0%, 100% { opacity: 1; filter: none; }
+      20%, 60% { opacity: 0.15; filter: invert(1); }
+      40%, 80% { opacity: 1; }
+    }
+    .anim-hit {
+      animation: hitBlink 0.45s steps(1, end);
+    }
+
+    @keyframes faintDrop {
+      0% { transform: translateY(0); opacity: 1; }
+      100% { transform: translateY(48px); opacity: 0; }
+    }
+    .anim-faint {
+      animation: faintDrop 0.6s ease-in forwards;
+    }
+
+    /* Infrared transmission pulse rings */
+    @keyframes pulseRing {
+      0% { transform: scale(0.4); opacity: 0.95; }
+      100% { transform: scale(1.8); opacity: 0; }
+    }
+    .ir-wave {
+      position: absolute;
+      border: 3px solid var(--gb-ink);
+      border-radius: 50%;
+      animation: pulseRing 1.1s infinite ease-out;
+    }
+
+    /* Physical console controls area */
+    .controls-area {
+      padding-top: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-tag {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 11px;
+      color: #8a6900;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5);
+      letter-spacing: 0.06em;
+    }
+
+    /* Tactile primary action button (A / LINK button) */
+    .gb-action-btn {
+      width: 100%;
+      max-width: 280px;
+      height: 58px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #9b2242 0%, #7a1631 100%);
+      border: 3px solid #4a0a1b;
+      box-shadow:
+        0 6px 0 #4a0a1b,
+        0 10px 16px rgba(0, 0, 0, 0.35),
+        inset 0 2px 3px rgba(255, 255, 255, 0.35);
+      color: #fff5d6;
+      font-size: 18px;
+      font-weight: bold;
+      letter-spacing: 0.08em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      cursor: pointer;
+      transition: transform 0.06s, box-shadow 0.06s;
+    }
+
+    .gb-action-btn:active, .gb-action-btn.pressed {
+      transform: translateY(5px);
+      box-shadow:
+        0 1px 0 #4a0a1b,
+        0 3px 6px rgba(0, 0, 0, 0.35),
+        inset 0 2px 4px rgba(0, 0, 0, 0.4);
+    }
+
+    .gb-action-btn:disabled {
+      opacity: 0.55;
+      cursor: default;
+    }
+
+    /* Move button micro-interaction */
+    .move-btn {
+      border: 2px solid var(--gb-ink);
+      background: var(--gb-light);
+      color: var(--gb-ink);
+      border-radius: 4px;
+      padding: 5px 6px;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      transition: background 0.1s;
+    }
+    .move-btn:active:not(:disabled) {
+      background: var(--gb-ink);
+      color: var(--gb-light);
+    }
+    .move-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Particle effects canvas */
+    #fx-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 25;
+    }
+  </style>
+</head>
+<body>
+
+  <main class="gb-shell">
+    <!-- Top infrared sensor port -->
+    <div id="ir-port" class="ir-port" title="紅外線對接感應窗"></div>
+
+    <!-- Screen bezel -->
+    <section class="screen-bezel">
+      <div class="bezel-header">
+        <div><span class="power-led"></span>BATTERY</div>
+        <div>DOT MATRIX WITH STEREO SOUND</div>
+        <button id="sound-toggle" class="px-1.5 py-0.5 bg-[#26262c] text-[#f4e87c] rounded border border-[#555] text-[9px] cursor-pointer" title="切換音效">
+          ♪ ON
+        </button>
+      </div>
+
+      <!-- Main LCD screen area -->
+      <div id="lcd-screen" class="lcd-screen">
+        <!-- Effects canvas -->
+        <canvas id="fx-canvas"></canvas>
+
+        <!-- Blinds transition overlay -->
+        <div id="blinds-overlay" class="blinds-overlay">
+          <div class="blind-bar"></div>
+          <div class="blind-bar"></div>
+          <div class="blind-bar"></div>
+          <div class="blind-bar"></div>
+          <div class="blind-bar"></div>
+          <div class="blind-bar"></div>
+          <div class="blind-bar"></div>
+          <div class="blind-bar"></div>
+        </div>
+
+        <!-- ==================== Phase 1: Link Cable Ritual ==================== -->
+        <div id="screen-link" class="flex-1 flex flex-col justify-between p-3">
+          <!-- Top infrared alignment indicator -->
+          <div class="pk-box text-center py-1.5">
+            <div class="text-xs font-bold tracking-widest flex items-center justify-center gap-1">
+              <span>▲ 紅外線接點朝上對準 ▲</span>
+            </div>
+            <div class="text-[11px] text-[#484820] mt-0.5">GAME LINK CABLE SYSTEM</div>
+          </div>
+
+          <!-- Center graphic and pulse wave area -->
+          <div class="flex-1 flex flex-col items-center justify-center relative my-2">
+            <!-- Search pulse wave container -->
+            <div id="ir-waves" class="hidden absolute inset-0 flex items-center justify-center pointer-events-none">
+              <div class="ir-wave w-24 h-24"></div>
+              <div class="ir-wave w-24 h-24" style="animation-delay: 0.45s;"></div>
+            </div>
+
+            <!-- Dual-console link pixel graphic -->
+            <div id="link-graphic" class="flex flex-col items-center z-10">
+              <svg width="136" height="92" viewBox="0 0 68 46" shape-rendering="crispEdges">
+                <!-- Opponent console (inverted, facing down) -->
+                <rect x="22" y="2" width="24" height="14" fill="#181808"/>
+                <rect x="24" y="4" width="20" height="8" fill="#c8be58"/>
+                <rect x="31" y="16" width="6" height="2" fill="#181808"/>
+                <!-- Infrared beam -->
+                <rect id="beam-1" x="33" y="19" width="2" height="2" fill="#888038"/>
+                <rect id="beam-2" x="31" y="22" width="6" height="2" fill="#888038"/>
+                <rect id="beam-3" x="33" y="25" width="2" height="2" fill="#888038"/>
+                <!-- Player console (facing up) -->
+                <rect x="31" y="28" width="6" height="2" fill="#181808"/>
+                <rect x="22" y="30" width="24" height="14" fill="#181808"/>
+                <rect x="24" y="32" width="20" height="8" fill="#f4e87c"/>
+                <circle cx="27" cy="42" r="1" fill="#f4e87c"/>
+              </svg>
+              <div id="link-status-title" class="text-base font-bold mt-1 tracking-wider">準備進行連線對戰</div>
+              <div id="link-status-desc" class="text-xs text-center text-[#383818] mt-1 px-2 leading-relaxed">
+                將手機頂端對準朋友，<br/>長按下方按鈕發射訊號！
+              </div>
+            </div>
+
+            <!-- Matched trainer emblem verification box -->
+            <div id="matched-badge" class="hidden z-20 pk-box text-center px-5 py-3 bg-[#f4e87c]">
+              <div class="text-xs font-bold mb-1">★ 連線已建立 ★</div>
+              <div id="trainer-code" class="text-2xl font-bold tracking-widest my-1">⚡ 72</div>
+              <div class="text-[11px] text-[#383818]">請核對與朋友螢幕相同代碼</div>
+            </div>
+          </div>
+
+          <!-- Signal charge progress bar -->
+          <div class="pk-box">
+            <div class="flex justify-between text-xs font-bold mb-1">
+              <span>SIGNAL POWER</span>
+              <span id="charge-percent">0%</span>
+            </div>
+            <div class="w-full h-3.5 border-2 border-[#181808] p-0.5 bg-[#c8be58]">
+              <div id="charge-bar" class="h-full bg-[#181808] w-0 transition-none"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== Phase 2: Choose Starter Partner (1 of 4) ==================== -->
+        <div id="screen-select" class="hidden flex-1 flex flex-col justify-between p-3">
+          <div class="pk-box py-1.5 px-2.5 flex items-center justify-between">
+            <span class="text-sm font-bold">選擇出戰夥伴！</span>
+            <span id="select-badge" class="text-xs font-bold px-1.5 py-0.5 bg-[#181808] text-[#f4e87c] rounded">⚡ 72</span>
+          </div>
+
+          <!-- 2x2 partner card grid -->
+          <div id="starter-grid" class="grid grid-cols-2 gap-2.5 my-2 flex-1">
+            <!-- Dynamically populated by JS with 4 Pokemon cards -->
+          </div>
+
+          <!-- Bottom Pokedex bio box -->
+          <div class="pk-box text-xs leading-snug min-h-[54px] flex items-center justify-between gap-2">
+            <div id="starter-bio">點擊上方任一隻寶可夢查看圖鑑並出戰！</div>
+            <button id="confirm-starter-btn" class="hidden shrink-0 px-3 py-2 bg-[#181808] text-[#f4e87c] font-bold rounded text-xs cursor-pointer">
+              決定 ▶
+            </button>
+          </div>
+        </div>
+
+        <!-- ==================== Phase 3: Diagonal Battle Screen ==================== -->
+        <div id="screen-battle" class="hidden flex-1 flex flex-col justify-between p-2.5">
+          <!-- Type matchup quick-reference bar -->
+          <div class="flex items-center justify-between text-[11px] font-bold px-2 py-1 bg-[#c8be58] border-2 border-[#181808] rounded">
+            <span>🔥本系 ➔ ✨變化 ➔ ⚔️普通 ➔ 🔥本系</span>
+            <span id="battle-room-tag">ID:72</span>
+          </div>
+
+          <!-- Main battle stage (diagonal layout) -->
+          <div class="relative flex-1 my-1.5 flex flex-col justify-between overflow-hidden">
+            <!-- Top half: Opponent status panel (left) + opponent front sprite (right) -->
+            <div class="flex items-start justify-between pt-1 px-1">
+              <div class="stat-panel-enemy w-[54%]">
+                <div class="flex justify-between items-baseline">
+                  <span id="enemy-name" class="text-sm font-bold">小火龍</span>
+                  <span class="text-[11px] font-bold">:L5</span>
+                </div>
+                <div class="text-[10px] text-[#383818] mb-1" id="enemy-type-label">屬性：火</div>
+                <div class="hp-bar-wrap">
+                  <span class="hp-label">HP</span>
+                  <div class="hp-track">
+                    <div id="enemy-hp-bar" class="hp-fill"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Opponent battle platform and front sprite -->
+              <div class="relative flex flex-col items-center justify-end w-[44%] h-[96px]">
+                <div id="enemy-sprite-wrap" class="z-10 sprite-idle"></div>
+                <div class="w-24 h-4 rounded-full bg-[#a8a048] border-2 border-[#484820] -mt-2"></div>
+              </div>
+            </div>
+
+            <!-- Bottom half: Player back sprite (left) + player status panel (right) -->
+            <div class="flex items-end justify-between pb-1 px-1">
+              <!-- Player battle platform and back sprite -->
+              <div class="relative flex flex-col items-center justify-end w-[44%] h-[100px]">
+                <div id="player-sprite-wrap" class="z-10 sprite-idle"></div>
+                <div class="w-28 h-4 rounded-full bg-[#a8a048] border-2 border-[#484820] -mt-2"></div>
+              </div>
+
+              <div class="stat-panel w-[54%]">
+                <div class="flex justify-between items-baseline">
+                  <span id="player-name" class="text-sm font-bold">皮卡丘</span>
+                  <span class="text-[11px] font-bold">:L5</span>
+                </div>
+                <div class="hp-bar-wrap mt-1">
+                  <span class="hp-label">HP</span>
+                  <div class="hp-track">
+                    <div id="player-hp-bar" class="hp-fill"></div>
+                  </div>
+                </div>
+                <div class="text-right font-bold text-xs mt-1 tracking-wider">
+                  <span id="player-hp-text">100</span>/ 100
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom interaction area: 2x2 move menu or battle dialog box -->
+          <div class="h-[116px] flex flex-col">
+            <!-- 2x2 move selection menu -->
+            <div id="move-menu" class="pk-box flex-1 grid grid-cols-2 grid-rows-2 gap-1.5 p-1.5">
+              <!-- Dynamically populated by JS with 4 move buttons -->
+            </div>
+
+            <!-- Battle animation typewriter dialog box -->
+            <div id="dialog-box" class="hidden pk-box flex-1 flex flex-col justify-between p-2.5">
+              <div id="dialog-text" class="text-sm font-bold leading-relaxed whitespace-pre-line"></div>
+              <div id="dialog-next-hint" class="text-right text-xs animate-bounce">▼</div>
+            </div>
+
+            <!-- Battle result summary panel -->
+            <div id="result-box" class="hidden pk-box flex-1 flex items-center justify-between px-3">
+              <div>
+                <div id="result-title" class="text-base font-bold">贏得了對戰！</div>
+                <div id="result-sub" class="text-xs text-[#383818] mt-0.5">對手已無可用寶可夢</div>
+              </div>
+              <div class="flex flex-col gap-1.5">
+                <button id="rematch-btn" class="px-3 py-1.5 bg-[#181808] text-[#f4e87c] font-bold rounded text-xs cursor-pointer">
+                  再戰一場
+                </button>
+                <button id="reselect-btn" class="px-3 py-1 border-2 border-[#181808] font-bold rounded text-[11px] cursor-pointer">
+                  更換夥伴
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom physical console controls area -->
+    <section class="controls-area">
+      <div class="brand-tag">POCKET MONSTERS YELLOW EDITION</div>
+      <button id="main-action-btn" class="gb-action-btn" type="button">
+        <span class="inline-block w-6 h-6 rounded-full border-2 border-[#fff5d6] text-xs leading-5 text-center">A</span>
+        <span id="main-btn-label">按住發射訊號 (HOLD)</span>
+      </button>
+      <div id="mode-note" class="text-[11px] text-[#6e5300] font-bold tracking-wider">
+        ※ 單機模擬雙人對戰原型・支援觸控與滑鼠長按
+      </div>
+    </section>
+  </main>
+
+  <script src="modules/battle-core.js"></script>
+  <script>
+    /**
+     * ============================================================================
+     * 1. Web Audio API 8-bit Retro Sound Synthesizer (procedural square/noise tones, no external audio files)
+     * ============================================================================
+     */
+    class RetroAudio {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+      }
+
+      unlock() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      playTone(freq, duration, type = 'square', volume = 0.12, delay = 0) {
+        if (!this.enabled) return;
+        this.unlock();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+
+        gain.gain.setValueAtTime(volume, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc.start(now);
+        osc.stop(now + duration);
+      }
+
+      // Rising charge tone
+      playChargeTick(progress) {
+        const freq = 240 + progress * 520;
+        this.playTone(freq, 0.06, 'square', 0.08);
+      }
+
+      // Infrared search pulse tone
+      playPulse() {
+        this.playTone(880, 0.07, 'square', 0.08);
+        this.playTone(1174, 0.09, 'square', 0.08, 0.08);
+      }
+
+      // Connection established double-beep sound
+      playConnected() {
+        this.playTone(987.77, 0.09, 'square', 0.14, 0);     // B5
+        this.playTone(1318.51, 0.22, 'square', 0.14, 0.10); // E6
+      }
+
+      // Classic battle encounter intro fanfare
+      playBattleStart() {
+        const notes = [523, 659, 784, 1046, 784, 1046];
+        notes.forEach((n, idx) => {
+          this.playTone(n, 0.07, 'square', 0.11, idx * 0.065);
+        });
+      }
+
+      // Menu selection blip
+      playBlip() {
+        this.playTone(740, 0.05, 'square', 0.1);
+      }
+
+      // Move execution and attack sound
+      playAttack(moveCategory) {
+        if (moveCategory === 'STAB') {
+          this.playTone(660, 0.08, 'sawtooth', 0.13, 0);
+          this.playTone(880, 0.10, 'square', 0.13, 0.07);
+          this.playTone(1100, 0.15, 'square', 0.13, 0.14);
+        } else if (moveCategory === 'STATUS') {
+          this.playTone(587, 0.08, 'triangle', 0.14, 0);
+          this.playTone(440, 0.08, 'triangle', 0.14, 0.08);
+          this.playTone(698, 0.14, 'triangle', 0.14, 0.16);
+        } else {
+          this.playTone(320, 0.06, 'square', 0.14, 0);
+          this.playTone(220, 0.12, 'sawtooth', 0.14, 0.05);
+        }
+      }
+
+      // Hit and HP damage low tone
+      playHit(superEffective = false) {
+        if (superEffective) {
+          this.playTone(440, 0.06, 'sawtooth', 0.15, 0);
+          this.playTone(190, 0.18, 'square', 0.16, 0.06);
+        } else {
+          this.playTone(210, 0.14, 'square', 0.14, 0);
+        }
+      }
+
+      // Victory fanfare
+      playVictory() {
+        const melody = [523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50];
+        const times = [0, 0.12, 0.24, 0.36, 0.54, 0.68];
+        melody.forEach((f, i) => {
+          this.playTone(f, i === 5 ? 0.35 : 0.11, 'square', 0.13, times[i]);
+        });
+      }
+    }
+
+    const sfx = new RetroAudio();
+
+    /**
+     * ============================================================================
+     * 2. Pokemon Data & Original 16x16 Retro Pixel Art Renderer
+     * ============================================================================
+     * Palette codes:
+     * '.' = Transparent
+     * 'K' = #181808 (Deep ink-black outline)
+     * 'D' = #484820 (Dark olive shadow)
+     * 'M' = #a8a048 (Mid-tone olive)
+     * 'L' = #f4e87c (Bright gold base / highlight)
+     * 'R' = #c83228 (Classic cheek / flame accent red)
+     */
+    const PALETTE = {
+      K: '#181808',
+      D: '#484820',
+      M: '#a8a048',
+      L: '#f4e87c',
+      R: '#c83228'
+    };
+
+    const POKEMON_DB = {
+      pikachu: {
+        id: 'pikachu',
+        name: '皮卡丘',
+        type: 'ELECTRIC',
+        typeLabel: '電',
+        bio: '臉頰兩側有儲存電力的小袋子。遇到危險時會放電攻擊。',
+        moves: [
+          { name: '電擊', category: 'STAB', tag: '🔥本系', desc: '釋放電流攻擊對手' },
+          { name: '電光一閃', category: 'NORMAL', tag: '⚔️普通', desc: '以迅雷不及掩耳之勢撞擊' },
+          { name: '叩打', category: 'NORMAL', tag: '⚔️普通', desc: '用長尾巴用力拍打對手' },
+          { name: '電磁波', category: 'STATUS', tag: '✨變化', desc: '放出微弱電擊牽制對手' }
+        ],
+        // 16x16 front-facing pixel matrix
+        front: [
+          '..KK........KK..',
+          '.KDK........KDK.',
+          '.KMK........KMK.',
+          '..KMK.KKKK.KMK..',
+          '...KMLLLLLLMK...',
+          '..KLLLLLLLLLLK..',
+          '.KLLKLLLLLLKLLK.',
+          '.KLLKLLLLLLKLLK.',
+          '.KLLLLLKKLLLLLK.',
+          '.KRLLLLLLLLLLRK.',
+          '..KRRLLLLLLRRK..',
+          '...KLLLLLLLLK...',
+          '..KLLLLLLLLLLK..',
+          '..KLLKLLLLKLLK..',
+          '...KK.KKKK.KK...',
+          '................'
+        ],
+        // 16x16 back-facing pixel matrix
+        back: [
+          '.KK..........KK.',
+          'KDK..........KDK',
+          'KMK..........KMK',
+          '.KMK.KKKKKK.KMK.',
+          '..KMLLLLLLLLMK..',
+          '.KLLLLLLLLLLLLK.',
+          '.KLLLLLLLLLLLLK.',
+          '.KLLDDDDDDDDLLK.',
+          '.KLLLLLLLLLLLLK.',
+          '.KLLDDDDDDDDLLK.',
+          '.KLLLLLLLLLLLLK.',
+          '..KLLLLLLLLLLK..',
+          '..KLLLLLLLLLLK..',
+          '.KLLLLLLLLLLLLK.',
+          '.KKKKKKKKKKKKKK.',
+          '................'
+        ]
+      },
+      charmander: {
+        id: 'charmander',
+        name: '小火龍',
+        type: 'FIRE',
+        typeLabel: '火',
+        bio: '尾巴上的火焰代表牠的生命力。精力充沛時火焰會猛烈燃燒。',
+        moves: [
+          { name: '火花', category: 'STAB', tag: '🔥本系', desc: '向對手噴射小型火焰' },
+          { name: '抓', category: 'NORMAL', tag: '⚔️普通', desc: '用堅硬的利爪抓傷對手' },
+          { name: '劈開', category: 'NORMAL', tag: '⚔️普通', desc: '用銳利的爪子狠狠劈砍' },
+          { name: '煙幕', category: 'STATUS', tag: '✨變化', desc: '噴出濃煙遮蔽對手視線' }
+        ],
+        front: [
+          '.....KKKKKK.....',
+          '....KLLLLLLK....',
+          '...KLLLLLLLLK...',
+          '...KLLKLLLLKMK..',
+          '...KLLLLLLLLMK..',
+          '....KLLLLLLMK...',
+          '....KMMMMMMK....',
+          '...KMMLLLLMMK...',
+          '..KMMMLLLLMMMK..',
+          '..KMMMLLLLMMMK.K',
+          '...KMMLLLLMMK.KR',
+          '....KMMMMMMK.KRR',
+          '....KMM..MMK.KM.',
+          '...KMMK..KMMKK..',
+          '...KKK....KKK...',
+          '................'
+        ],
+        back: [
+          '.....KKKKKK.....',
+          '....KMMMMMMK....',
+          '...KMMMMMMMMK...',
+          '...KMMMMMMMMK...',
+          '...KMMMMMMMMK...',
+          '....KMMMMMMK....',
+          '...KMMMMMMMMK...',
+          '..KMMMMMMMMMMK..',
+          '..KMMMMMMMMMMK.K',
+          '..KMMMMMMMMMMKKR',
+          '...KMMMMMMMMKRRK',
+          '....KMMMMMMK.KK.',
+          '....KMMMMMMK....',
+          '...KMMMMMMMMK...',
+          '...KKKKKKKKKK...',
+          '................'
+        ]
+      },
+      squirtle: {
+        id: 'squirtle',
+        name: '傑尼龜',
+        type: 'WATER',
+        typeLabel: '水',
+        bio: '縮進龜殼裡不僅能保護自己，還能減少水的阻力高速游動。',
+        moves: [
+          { name: '水槍', category: 'STAB', tag: '🔥本系', desc: '噴射強力水流攻擊對手' },
+          { name: '撞擊', category: 'NORMAL', tag: '⚔️普通', desc: '用全身力氣撞向對手' },
+          { name: '咬住', category: 'NORMAL', tag: '⚔️普通', desc: '用尖銳牙齒緊緊咬住對手' },
+          { name: '縮入殼中', category: 'STATUS', tag: '✨變化', desc: '縮進堅硬龜殼反制攻擊' }
+        ],
+        front: [
+          '.....KKKKKK.....',
+          '....KLLLLLLK....',
+          '...KLLLLLLLLK...',
+          '...KLLKLLLLKMK..',
+          '...KLLLLLLLLMK..',
+          '....KLLLLLLMK...',
+          '...KKDDDDDDKK...',
+          '..KLLKDDDDKLLK..',
+          '.KLLLKDDDDKLLLK.',
+          '..KK.KDDDDK.KK..',
+          '.....KDDDDK.....',
+          '....KLLKKLLK....',
+          '....KLL..LLK....',
+          '...KLLK..KLLK...',
+          '...KKK....KKK...',
+          '................'
+        ],
+        back: [
+          '.....KKKKKK.....',
+          '....KLLLLLLK....',
+          '...KLLLLLLLLK...',
+          '...KLLLLLLLLK...',
+          '....KLLLLLLK....',
+          '...KKKKKKKKKK...',
+          '..KDDKDDDDKDDK..',
+          '.KDDDDKDDKDDDDK.',
+          '.KDDDDDDDDDDDDK.',
+          '.KDDDDKDDKDDDDK.',
+          '..KDDKDDDDKDDK..',
+          '...KKKKKKKKKK...',
+          '....KLL..LLK....',
+          '...KLLK..KLLK...',
+          '...KKKKKKKKKK...',
+          '................'
+        ]
+      },
+      bulbasaur: {
+        id: 'bulbasaur',
+        name: '妙蛙種子',
+        type: 'GRASS',
+        typeLabel: '草',
+        bio: '背上的種子裡儲存著營養，隨著身體成長會一起慢慢變大。',
+        moves: [
+          { name: '藤鞭', category: 'STAB', tag: '🔥本系', desc: '揮動細長藤蔓抽打對手' },
+          { name: '撞擊', category: 'NORMAL', tag: '⚔️普通', desc: '用結實的身體衝撞對手' },
+          { name: '猛撞', category: 'NORMAL', tag: '⚔️普通', desc: '毫無保留地全力猛烈撞擊' },
+          { name: '寄生種子', category: 'STATUS', tag: '✨變化', desc: '種下種子吸取對手體力' }
+        ],
+        front: [
+          '......KKKK......',
+          '.....KDDDDK.....',
+          '....KDDDDDDK....',
+          '..KKKKKKKKKKKK..',
+          '.KLLLLLLLLLLLLK.',
+          'KLLKLLLLLLLLKLLK',
+          'KLLKLLDDDDLLKLLK',
+          'KLLLLLLLLLLLLLLK',
+          'KLLLLKKKKKKLLLLK',
+          '.KLLLLLLLLLLLLK.',
+          '..KLLKLLLLKLLK..',
+          '..KLLK....KLLK..',
+          '..KLLK....KLLK..',
+          '..KKK......KKK..',
+          '................',
+          '................'
+        ],
+        back: [
+          '......KKKK......',
+          '.....KDDDDK.....',
+          '....KDDDDDDK....',
+          '...KDDDDDDDDK...',
+          '..KDDDDDDDDDDK..',
+          '.KDDDDDDDDDDDDK.',
+          '.KDDDDKDDKDDDDK.',
+          '.KDDDDDDDDDDDDK.',
+          '.KKKKKKKKKKKKKK.',
+          '.KLLLLLLLLLLLLK.',
+          '.KLLLLLLLLLLLLK.',
+          '..KLLK....KLLK..',
+          '..KLLK....KLLK..',
+          '..KKKKKKKKKKKK..',
+          '................',
+          '................'
+        ]
+      }
+    };
+
+    // Convert a 16x16 string matrix into a crisp pixel-art SVG
+    function renderPixelSVG(matrix, size = 76) {
+      let rects = '';
+      for (let y = 0; y < matrix.length; y++) {
+        const row = matrix[y];
+        for (let x = 0; x < row.length; x++) {
+          const ch = row[x];
+          if (ch !== '.' && PALETTE[ch]) {
+            rects += `<rect x="${x}" y="${y}" width="1" height="1" fill="${PALETTE[ch]}"/>`;
+          }
+        }
+      }
+      return `<svg width="${size}" height="${size}" viewBox="0 0 16 16" shape-rendering="crispEdges">${rects}</svg>`;
+    }
+
+    /**
+     * ============================================================================
+     * 3. Rock-Paper-Scissors Resolution Core (shared with the link-cable Worker)
+     * ============================================================================
+     * See modules/battle-core.js for the matchup and type advantage rules.
+     */
+    const { judgeRound } = window.BattleCore;
+
+    /**
+     * ============================================================================
+     * 4. Particle Effects System (Electric / Fire / Water / Vine / Impact)
+     * ============================================================================
+     */
+    const fxCanvas = document.getElementById('fx-canvas');
+    const fxCtx = fxCanvas.getContext('2d');
+    let particles = [];
+
+    function resizeFxCanvas() {
+      const rect = fxCanvas.parentElement.getBoundingClientRect();
+      fxCanvas.width = rect.width;
+      fxCanvas.height = rect.height;
+    }
+    window.addEventListener('resize', resizeFxCanvas);
+
+    function spawnAttackFX(targetSide, moveCategory, monType) {
+      resizeFxCanvas();
+      const w = fxCanvas.width;
+      const h = fxCanvas.height;
+      // Target center coordinates
+      const cx = targetSide === 'ENEMY' ? w * 0.74 : w * 0.24;
+      const cy = targetSide === 'ENEMY' ? h * 0.28 : h * 0.62;
+
+      let color = '#181808';
+      if (moveCategory === 'STAB') {
+        if (monType === 'ELECTRIC') color = '#e6b800';
+        if (monType === 'FIRE') color = '#d82828';
+        if (monType === 'WATER') color = '#1e68c8';
+        if (monType === 'GRASS') color = '#288828';
+      } else if (moveCategory === 'STATUS') {
+        color = '#6838a8';
+      }
+
+      for (let i = 0; i < 22; i++) {
+        const angle = (Math.PI * 2 * i) / 22 + Math.random() * 0.3;
+        const speed = 1.8 + Math.random() * 3.5;
+        particles.push({
+          x: cx,
+          y: cy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          size: moveCategory === 'STAB' ? 6 : 5,
+          life: 24 + Math.random() * 10,
+          color
+        });
+      }
+    }
+
+    function updateFxLoop() {
+      fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.life--;
+        fxCtx.fillStyle = p.color;
+        // Pixel-block style particle
+        fxCtx.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+      requestAnimationFrame(updateFxLoop);
+    }
+    updateFxLoop();
+
+    /**
+     * ============================================================================
+     * 5. Link Cable Client (WebSocket to the LinkCableArena Durable Object)
+     * ============================================================================
+     * Set LINK_WS_URL after deploying workers/link-cable, e.g.
+     *   wss://pocket-battle-link.<account>.workers.dev/link
+     * It can be overridden per page load with ?ws=ws://localhost:8787/link.
+     * When no server is reachable the game falls back to single-device mode.
+     */
+    const LINK_WS_URL = '';
+    const SEEK_TIMEOUT_MS = 4500; // server window is 4s, plus network slack
+    const TOKEN_KEY = 'pocketBattle.trainerToken';
+
+    class LinkClient {
+      constructor(url, onMessage, onStatus) {
+        this.url = url;
+        this.onMessage = onMessage;
+        this.onStatus = onStatus;
+        this.ws = null;
+        this.retry = 0;
+        this.retryTimer = null;
+      }
+
+      get isOpen() {
+        return Boolean(this.ws && this.ws.readyState === WebSocket.OPEN);
+      }
+
+      connect() {
+        clearTimeout(this.retryTimer);
+        let ws;
+        try {
+          ws = new WebSocket(this.url);
+        } catch (err) {
+          this.onStatus(false);
+          return;
+        }
+        this.ws = ws;
+        ws.addEventListener('open', () => {
+          this.retry = 0;
+          this.send({ type: 'hello', token: sessionStorage.getItem(TOKEN_KEY) });
+          this.onStatus(true);
+        });
+        ws.addEventListener('message', (ev) => {
+          let msg;
+          try {
+            msg = JSON.parse(ev.data);
+          } catch {
+            return;
+          }
+          if (msg.type === 'welcome') {
+            sessionStorage.setItem(TOKEN_KEY, msg.token);
+            return;
+          }
+          this.onMessage(msg);
+        });
+        ws.addEventListener('close', (ev) => {
+          if (this.ws !== ws) return;
+          this.ws = null;
+          this.onStatus(false);
+          // 4000 = replaced by a newer tab of the same trainer; do not fight it
+          if (ev.code === 4000) return;
+          const delay = Math.min(8000, 500 * 2 ** this.retry++);
+          this.retryTimer = setTimeout(() => this.connect(), delay);
+        });
+      }
+
+      send(msg) {
+        if (!this.isOpen) return false;
+        this.ws.send(JSON.stringify(msg));
+        return true;
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 6. Game State Machine & Interaction Flow Control
+     * ============================================================================
+     */
+    const state = {
+      phase: 'LINK', // LINK | SELECT | BATTLE | RESULT
+      mode: 'LOCAL', // LOCAL (single-device simulation) | LINK (two phones via server)
+      trainerCode: '⚡ 72',
+      selectedStarterId: null,
+      pickLocked: false,
+      playerMon: null,
+      enemyMon: null,
+      playerHp: 100,
+      enemyHp: 100,
+      round: 1,
+      isAnimating: false,
+      oppOnline: true
+    };
+
+    // DOM references
+    const lcdScreen = document.getElementById('lcd-screen');
+    const irPort = document.getElementById('ir-port');
+    const blindsOverlay = document.getElementById('blinds-overlay');
+    const screenLink = document.getElementById('screen-link');
+    const screenSelect = document.getElementById('screen-select');
+    const screenBattle = document.getElementById('screen-battle');
+    const mainBtn = document.getElementById('main-action-btn');
+    const mainBtnLabel = document.getElementById('main-btn-label');
+    const modeNote = document.getElementById('mode-note');
+    const battleRoomTag = document.getElementById('battle-room-tag');
+
+    // Sound toggle
+    const soundToggleBtn = document.getElementById('sound-toggle');
+    soundToggleBtn.addEventListener('click', () => {
+      sfx.enabled = !sfx.enabled;
+      soundToggleBtn.textContent = sfx.enabled ? '♪ ON' : '♪ OFF';
+      if (sfx.enabled) sfx.playBlip();
+    });
+
+    // Blinds transition helper
+    function playBlindsTransition(callback) {
+      blindsOverlay.classList.add('active');
+      setTimeout(() => {
+        if (callback) callback();
+        setTimeout(() => {
+          blindsOverlay.classList.remove('active');
+        }, 120);
+      }, 320);
+    }
+
+    const blindsTo = (callback) =>
+      new Promise((resolve) => playBlindsTransition(() => {
+        callback();
+        resolve();
+      }));
+
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+    /**
+     * -------------------- Connection setup --------------------
+     */
+    const wsUrl = new URLSearchParams(location.search).get('ws') || LINK_WS_URL;
+    // Server messages that drive screen changes run one at a time, after any running animation
+    let uiQueue = Promise.resolve();
+    const enqueueUI = (fn) => {
+      uiQueue = uiQueue.then(fn).catch((err) => console.error(err));
+    };
+
+    const link = wsUrl ? new LinkClient(wsUrl, handleServerMessage, onLinkStatus) : null;
+
+    function updateModeNote() {
+      if (link && link.isOpen) {
+        modeNote.textContent = '※ 連線模式・兩支手機同時長按 A 鍵配對';
+      } else if (link) {
+        modeNote.textContent = state.mode === 'LINK' ? '※ 連線中斷，重新連線中...' : '※ 正在連接伺服器...（連不上時為單機模式）';
+      } else {
+        modeNote.textContent = '※ 單機模式・對手由電腦扮演';
+      }
+    }
+
+    function onLinkStatus() {
+      updateModeNote();
+    }
+
+    function updateRoomTag() {
+      const id = `ID:${state.trainerCode.split(' ')[1]}`;
+      battleRoomTag.textContent = state.mode === 'LINK' && !state.oppOnline ? `${id} 對手斷線中` : id;
+    }
+
+    function handleServerMessage(msg) {
+      switch (msg.type) {
+        case 'matched':
+          if (state.phase === 'LINK' && isSeeking) {
+            clearTimeout(seekTimer);
+            state.mode = 'LINK';
+            state.oppOnline = true;
+            onMatchSuccess(msg.code);
+          }
+          break;
+        case 'opp_picked':
+          if (state.phase === 'SELECT') {
+            starterBio.textContent = state.pickLocked
+              ? '對手也選好了，即將開戰！'
+              : '對手已經選好夥伴了！輪到你決定！';
+          }
+          break;
+        case 'battle_start':
+          enqueueUI(async () => {
+            if (!POKEMON_DB[msg.you] || !POKEMON_DB[msg.opp]) return;
+            state.selectedStarterId = msg.you;
+            sfx.playBattleStart();
+            await blindsTo(() => startBattlePhase(msg.opp));
+          });
+          break;
+        case 'opp_moved':
+          if (state.phase === 'BATTLE') {
+            mainBtnLabel.textContent = state.isAnimating ? '對手也出招了！' : '對手已出招！快選擇招式';
+          }
+          break;
+        case 'round_result':
+          enqueueUI(() => applyRoundResult(msg));
+          break;
+        case 'opp_rematch':
+          if (state.phase === 'RESULT') {
+            document.getElementById('result-sub').textContent = '對手想再戰一場！';
+          }
+          break;
+        case 'select':
+          enqueueUI(async () => {
+            sfx.playBlip();
+            await blindsTo(() => enterSelectPhase());
+          });
+          break;
+        case 'opp_status':
+          state.oppOnline = Boolean(msg.online);
+          updateRoomTag();
+          break;
+        case 'state_sync':
+          enqueueUI(() => applySnapshot(msg));
+          break;
+        case 'room_closed':
+          enqueueUI(async () => {
+            if (state.mode !== 'LINK') return;
+            await blindsTo(() => resetToLink('連線已中斷', '對手已離開，請重新長按配對！'));
+          });
+          break;
+        case 'error':
+          console.warn('[link]', msg.reason);
+          break;
+      }
+    }
+
+    /**
+     * -------------------- Phase 1: Hold-to-Link Ritual --------------------
+     */
+    let holdTimer = null;
+    let holdStartTime = 0;
+    let lastTickStep = 0;
+    let isSeeking = false;
+    let seekTimer = null;
+    const HOLD_DURATION = 1000; // 1.0s charge duration
+
+    const chargeBar = document.getElementById('charge-bar');
+    const chargePercent = document.getElementById('charge-percent');
+    const linkStatusTitle = document.getElementById('link-status-title');
+    const linkStatusDesc = document.getElementById('link-status-desc');
+    const irWaves = document.getElementById('ir-waves');
+    const linkGraphic = document.getElementById('link-graphic');
+    const matchedBadge = document.getElementById('matched-badge');
+
+    function startHold(e) {
+      if (state.phase !== 'LINK' || isSeeking) return;
+      e.preventDefault();
+      sfx.unlock();
+
+      mainBtn.classList.add('pressed');
+      irPort.classList.add('active');
+      holdStartTime = performance.now();
+      lastTickStep = 0;
+      linkStatusTitle.textContent = '訊號蓄力中...';
+
+      function step(now) {
+        const elapsed = now - holdStartTime;
+        const ratio = Math.min(1, elapsed / HOLD_DURATION);
+        const pct = Math.floor(ratio * 100);
+
+        chargeBar.style.width = `${pct}%`;
+        chargePercent.textContent = `${pct}%`;
+
+        // Play rising tone and cycle beam animation across 6 charge steps
+        const currentStep = Math.floor(ratio * 6);
+        if (currentStep > lastTickStep) {
+          lastTickStep = currentStep;
+          sfx.playChargeTick(ratio);
+          ['beam-1', 'beam-2', 'beam-3'].forEach((id, idx) => {
+            const el = document.getElementById(id);
+            if (el) el.setAttribute('fill', idx === (currentStep % 3) ? '#181808' : '#888038');
+          });
+        }
+
+        if (ratio >= 1) {
+          triggerSignalSearch();
+        } else {
+          holdTimer = requestAnimationFrame(step);
+        }
+      }
+      holdTimer = requestAnimationFrame(step);
+    }
+
+    function cancelHold() {
+      mainBtn.classList.remove('pressed');
+      if (state.phase !== 'LINK' || isSeeking) return;
+      if (holdTimer) {
+        cancelAnimationFrame(holdTimer);
+        holdTimer = null;
+      }
+      irPort.classList.remove('active');
+      chargeBar.style.width = '0%';
+      chargePercent.textContent = '0%';
+      linkStatusTitle.textContent = '準備進行連線對戰';
+    }
+
+    function triggerSignalSearch() {
+      isSeeking = true;
+      mainBtn.classList.remove('pressed');
+      mainBtn.disabled = true;
+      mainBtnLabel.textContent = '搜尋對手訊號中...';
+      linkStatusTitle.textContent = '紅外線搜尋中...';
+      linkStatusDesc.textContent = '請保持手機頂端對準朋友！';
+      irWaves.classList.remove('hidden');
+      sfx.playPulse();
+
+      if (link && link.send({ type: 'seek' })) {
+        // Wait for the server to report an overlapping hold from a friend
+        seekTimer = setTimeout(onSeekTimeout, SEEK_TIMEOUT_MS);
+        return;
+      }
+
+      // Single-device mode: simulate detecting friend's signal after 0.9s
+      state.mode = 'LOCAL';
+      setTimeout(() => {
+        onMatchSuccess();
+      }, 900);
+    }
+
+    function onSeekTimeout() {
+      if (state.phase !== 'LINK' || !isSeeking) return;
+      link.send({ type: 'cancel_seek' });
+      resetToLink('找不到訊號...', '請兩人在 4 秒內一起長按，再試一次！');
+      sfx.playHit(false);
+    }
+
+    function resetToLink(title, desc) {
+      state.phase = 'LINK';
+      state.mode = 'LOCAL';
+      state.isAnimating = false;
+      isSeeking = false;
+      clearTimeout(seekTimer);
+
+      screenSelect.classList.add('hidden');
+      screenBattle.classList.add('hidden');
+      screenLink.classList.remove('hidden');
+      matchedBadge.classList.add('hidden');
+      linkGraphic.classList.remove('hidden');
+      irWaves.classList.add('hidden');
+      irPort.classList.remove('active');
+      chargeBar.style.width = '0%';
+      chargePercent.textContent = '0%';
+      linkStatusTitle.textContent = title;
+      linkStatusDesc.textContent = desc;
+
+      mainBtn.disabled = false;
+      mainBtnLabel.textContent = '按住發射訊號 (HOLD)';
+      updateModeNote();
+    }
+
+    function onMatchSuccess(serverCode) {
+      irWaves.classList.add('hidden');
+      irPort.classList.remove('active');
+
+      if (serverCode) {
+        state.trainerCode = serverCode;
+      } else {
+        // Generate random emblem and 2-digit room code for single-device mode
+        const icons = ['⚡', '🔥', '💧', '🌿', '⭐'];
+        const icon = icons[Math.floor(Math.random() * icons.length)];
+        const num = String(Math.floor(10 + Math.random() * 90));
+        state.trainerCode = `${icon} ${num}`;
+      }
+
+      // Classic double black-and-white invert flash + sound + vibration
+      sfx.playConnected();
+      if (navigator.vibrate) {
+        navigator.vibrate([80, 40, 150]);
+      }
+
+      lcdScreen.classList.add('invert-flash');
+      setTimeout(() => lcdScreen.classList.remove('invert-flash'), 110);
+      setTimeout(() => lcdScreen.classList.add('invert-flash'), 220);
+      setTimeout(() => lcdScreen.classList.remove('invert-flash'), 330);
+
+      linkGraphic.classList.add('hidden');
+      document.getElementById('trainer-code').textContent = state.trainerCode;
+      matchedBadge.classList.remove('hidden');
+      mainBtnLabel.textContent = '連線成功！';
+
+      // Pause 1.25s for code verification, then run blinds transition to starter selection
+      enqueueUI(async () => {
+        await wait(1250);
+        if (state.phase !== 'LINK') return;
+        sfx.playBattleStart();
+        await blindsTo(() => enterSelectPhase());
+      });
+    }
+
+    mainBtn.addEventListener('pointerdown', startHold);
+    mainBtn.addEventListener('pointerup', cancelHold);
+    mainBtn.addEventListener('pointerleave', cancelHold);
+    mainBtn.addEventListener('pointercancel', cancelHold);
+
+    /**
+     * -------------------- Phase 2: Choose Starter Partner (1 of 4) --------------------
+     */
+    const starterGrid = document.getElementById('starter-grid');
+    const starterBio = document.getElementById('starter-bio');
+    const confirmStarterBtn = document.getElementById('confirm-starter-btn');
+
+    function enterSelectPhase() {
+      state.phase = 'SELECT';
+      state.selectedStarterId = null;
+      state.pickLocked = false;
+      isSeeking = false;
+      screenLink.classList.add('hidden');
+      screenBattle.classList.add('hidden');
+      screenSelect.classList.remove('hidden');
+
+      document.getElementById('select-badge').textContent = state.trainerCode;
+      updateRoomTag();
+
+      mainBtn.disabled = false;
+      mainBtnLabel.textContent = '確認出戰夥伴 (A)';
+      confirmStarterBtn.classList.add('hidden');
+      starterBio.textContent = '點擊上方任一隻寶可夢查看圖鑑並出戰！';
+
+      renderStarterCards();
+    }
+
+    function renderStarterCards() {
+      starterGrid.innerHTML = '';
+      Object.values(POKEMON_DB).forEach((mon) => {
+        const isSelected = state.selectedStarterId === mon.id;
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = `border-2 border-[#181808] rounded p-1.5 flex flex-col items-center justify-center cursor-pointer transition-colors ${
+          isSelected ? 'bg-[#181808] text-[#f4e87c]' : 'bg-[#f4e87c] text-[#181808]'
+        }`;
+        card.innerHTML = `
+          <div class="w-full flex justify-between items-center text-[10px] font-bold px-1">
+            <span>No.${Object.keys(POKEMON_DB).indexOf(mon.id) + 1}</span>
+            <span class="px-1 border ${isSelected ? 'border-[#f4e87c]' : 'border-[#181808]'} rounded">${mon.typeLabel}系</span>
+          </div>
+          <div class="my-0.5 ${isSelected ? 'bg-[#f4e87c] rounded p-0.5' : ''}">
+            ${renderPixelSVG(mon.front, 54)}
+          </div>
+          <div class="text-xs font-bold tracking-wider">${mon.name}</div>
+        `;
+        card.addEventListener('click', () => {
+          if (state.pickLocked) return;
+          sfx.playBlip();
+          state.selectedStarterId = mon.id;
+          starterBio.textContent = `【${mon.name}】${mon.bio}`;
+          confirmStarterBtn.classList.remove('hidden');
+          renderStarterCards();
+        });
+        starterGrid.appendChild(card);
+      });
+    }
+
+    function lockPick() {
+      state.pickLocked = true;
+      confirmStarterBtn.classList.add('hidden');
+      mainBtn.disabled = true;
+      mainBtnLabel.textContent = '等待對手選擇...';
+      starterBio.textContent = '已決定！等待對手選擇夥伴...（對手看不到你的選擇）';
+    }
+
+    function confirmStarterSelection() {
+      if (state.phase !== 'SELECT' || state.pickLocked) return;
+      if (!state.selectedStarterId) {
+        sfx.playHit(false);
+        starterBio.textContent = '請先點選一隻你想要派出的寶可夢！';
+        return;
+      }
+      sfx.playConnected();
+      if (state.mode === 'LINK') {
+        // Blind pick: the server reveals both partners once both have chosen
+        if (link.send({ type: 'pick', monId: state.selectedStarterId })) {
+          lockPick();
+        } else {
+          starterBio.textContent = '連線中斷，重新連線中...請稍後再按一次';
+        }
+        return;
+      }
+      playBlindsTransition(() => {
+        startBattlePhase();
+      });
+    }
+
+    confirmStarterBtn.addEventListener('click', confirmStarterSelection);
+    mainBtn.addEventListener('click', () => {
+      if (state.phase === 'SELECT') confirmStarterSelection();
+    });
+
+    /**
+     * -------------------- Phase 3: Diagonal Battle & 2x2 RPS Combat --------------------
+     */
+    const moveMenu = document.getElementById('move-menu');
+    const dialogBox = document.getElementById('dialog-box');
+    const dialogText = document.getElementById('dialog-text');
+    const resultBox = document.getElementById('result-box');
+    const rematchBtn = document.getElementById('rematch-btn');
+    const reselectBtn = document.getElementById('reselect-btn');
+
+    // enemyKey comes from the server in link mode; single-device mode picks a random rival
+    function startBattlePhase(enemyKey) {
+      state.phase = 'BATTLE';
+      state.isAnimating = false;
+      state.playerHp = 100;
+      state.enemyHp = 100;
+      state.round = 1;
+
+      state.playerMon = POKEMON_DB[state.selectedStarterId];
+      if (!enemyKey) {
+        // Randomly pick a different starter for the opponent to add variety
+        const allKeys = Object.keys(POKEMON_DB);
+        const otherKeys = allKeys.filter((k) => k !== state.selectedStarterId);
+        enemyKey = otherKeys[Math.floor(Math.random() * otherKeys.length)];
+      }
+      state.enemyMon = POKEMON_DB[enemyKey];
+
+      screenLink.classList.add('hidden');
+      screenSelect.classList.add('hidden');
+      screenBattle.classList.remove('hidden');
+
+      // Populate opponent and player info
+      document.getElementById('enemy-name').textContent = state.enemyMon.name;
+      document.getElementById('enemy-type-label').textContent = `屬性：${state.enemyMon.typeLabel}`;
+      document.getElementById('player-name').textContent = state.playerMon.name;
+      updateRoomTag();
+
+      const enemyWrap = document.getElementById('enemy-sprite-wrap');
+      const playerWrap = document.getElementById('player-sprite-wrap');
+      enemyWrap.className = 'z-10 sprite-idle';
+      playerWrap.className = 'z-10 sprite-idle';
+      enemyWrap.innerHTML = renderPixelSVG(state.enemyMon.front, 76);
+      playerWrap.innerHTML = renderPixelSVG(state.playerMon.back, 82);
+
+      rematchBtn.disabled = false;
+      updateHpBars();
+      renderMoveButtons();
+      showPanel('MOVES');
+
+      mainBtn.disabled = true;
+      mainBtnLabel.textContent = '請選擇下方戰鬥招式';
+    }
+
+    function updateHpBars() {
+      const pPct = Math.max(0, state.playerHp);
+      const ePct = Math.max(0, state.enemyHp);
+
+      const pBar = document.getElementById('player-hp-bar');
+      const eBar = document.getElementById('enemy-hp-bar');
+
+      pBar.style.width = `${pPct}%`;
+      eBar.style.width = `${ePct}%`;
+      document.getElementById('player-hp-text').textContent = pPct;
+
+      [
+        { bar: pBar, pct: pPct },
+        { bar: eBar, pct: ePct }
+      ].forEach(({ bar, pct }) => {
+        bar.classList.remove('yellow', 'red');
+        if (pct <= 25) bar.classList.add('red');
+        else if (pct <= 55) bar.classList.add('yellow');
+      });
+    }
+
+    function showPanel(panelName) {
+      moveMenu.classList.add('hidden');
+      dialogBox.classList.add('hidden');
+      resultBox.classList.add('hidden');
+
+      if (panelName === 'MOVES') moveMenu.classList.remove('hidden');
+      if (panelName === 'DIALOG') dialogBox.classList.remove('hidden');
+      if (panelName === 'RESULT') resultBox.classList.remove('hidden');
+    }
+
+    function renderMoveButtons() {
+      moveMenu.innerHTML = '';
+      state.playerMon.moves.forEach((move, slot) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'move-btn';
+        btn.innerHTML = `
+          <div class="text-xs font-bold leading-tight">${move.name}</div>
+          <div class="text-[10px] opacity-85 mt-0.5">${move.tag}</div>
+        `;
+        btn.addEventListener('click', () => handlePlayerMove(move, slot));
+        moveMenu.appendChild(btn);
+      });
+    }
+
+    // Typewriter dialog helper
+    function typeDialog(text, holdMs = 1100) {
+      return new Promise((resolve) => {
+        showPanel('DIALOG');
+        dialogText.textContent = '';
+        let idx = 0;
+        const timer = setInterval(() => {
+          dialogText.textContent += text[idx];
+          idx++;
+          if (idx >= text.length) {
+            clearInterval(timer);
+            setTimeout(resolve, holdMs);
+          }
+        }, 28);
+      });
+    }
+
+    function showWaitingForOpponent() {
+      showPanel('DIALOG');
+      dialogText.textContent = `${state.playerMon.name} 準備好了！\n等待對手出招...`;
+      mainBtnLabel.textContent = '等待對手出招...';
+    }
+
+    function handlePlayerMove(pMove, slot) {
+      if (state.isAnimating || state.phase !== 'BATTLE') return;
+      state.isAnimating = true;
+      sfx.playBlip();
+
+      if (state.mode === 'LINK') {
+        // Lock the menu until the server resolves the round with both moves
+        if (link.send({ type: 'move', round: state.round, slot })) {
+          showWaitingForOpponent();
+        } else {
+          state.isAnimating = false;
+          mainBtnLabel.textContent = '連線中斷，重新連線中...';
+        }
+        return;
+      }
+
+      // Single-device mode: opponent randomly picks one of its 4 moves
+      const eMoves = state.enemyMon.moves;
+      const eMove = eMoves[Math.floor(Math.random() * eMoves.length)];
+      const outcome = judgeRound(pMove, eMove, state.playerMon, state.enemyMon);
+
+      let playerHp = state.playerHp;
+      let enemyHp = state.enemyHp;
+      if (outcome.winner !== 'PLAYER') playerHp = Math.max(0, playerHp - outcome.damage);
+      if (outcome.winner !== 'ENEMY') enemyHp = Math.max(0, enemyHp - outcome.damage);
+
+      enqueueUI(() => animateRound(pMove, eMove, outcome, { player: playerHp, enemy: enemyHp }));
+    }
+
+    function applyRoundResult(msg) {
+      if (state.phase !== 'BATTLE' || !state.playerMon) return;
+      const pMove = state.playerMon.moves[msg.yourSlot];
+      const eMove = state.enemyMon.moves[msg.oppSlot];
+      if (!pMove || !eMove) return;
+      const winner = msg.winner === 'YOU' ? 'PLAYER' : msg.winner === 'OPP' ? 'ENEMY' : 'DRAW';
+      state.round = msg.round + 1;
+      return animateRound(
+        pMove,
+        eMove,
+        { winner, damage: msg.damage, superEffective: msg.superEffective },
+        { player: msg.hp.you, enemy: msg.hp.opp }
+      );
+    }
+
+    // Plays one resolved round; hp holds the authoritative HP after the round
+    async function animateRound(pMove, eMove, outcome, hp) {
+      state.isAnimating = true;
+      const pWrap = document.getElementById('player-sprite-wrap');
+      const eWrap = document.getElementById('enemy-sprite-wrap');
+
+      // 1. Announce both chosen moves
+      await typeDialog(
+        `${state.playerMon.name} 使出 ${pMove.name}！\n對手 ${state.enemyMon.name} 使出 ${eMove.name}！`,
+        950
+      );
+
+      // 2. Animate attack and resolve HP damage
+      if (outcome.winner === 'PLAYER') {
+        pWrap.classList.add('anim-lunge-player');
+        sfx.playAttack(pMove.category);
+        setTimeout(() => {
+          spawnAttackFX('ENEMY', pMove.category, state.playerMon.type);
+          eWrap.classList.add('anim-hit');
+          sfx.playHit(outcome.superEffective);
+          if (navigator.vibrate) navigator.vibrate(outcome.superEffective ? [60, 30, 90] : 50);
+          state.enemyHp = hp.enemy;
+          updateHpBars();
+        }, 180);
+
+        await wait(600);
+        pWrap.classList.remove('anim-lunge-player');
+        eWrap.classList.remove('anim-hit');
+
+        const msg = outcome.superEffective
+          ? `效果絕佳！對 ${state.enemyMon.name} 造成 ${outcome.damage} 點重擊！`
+          : `招式克制成功！對 ${state.enemyMon.name} 造成 ${outcome.damage} 點傷害！`;
+        await typeDialog(msg, 1050);
+
+      } else if (outcome.winner === 'ENEMY') {
+        eWrap.classList.add('anim-lunge-enemy');
+        sfx.playAttack(eMove.category);
+        setTimeout(() => {
+          spawnAttackFX('PLAYER', eMove.category, state.enemyMon.type);
+          pWrap.classList.add('anim-hit');
+          sfx.playHit(outcome.superEffective);
+          if (navigator.vibrate) navigator.vibrate([80, 40, 80]);
+          state.playerHp = hp.player;
+          updateHpBars();
+        }, 180);
+
+        await wait(600);
+        eWrap.classList.remove('anim-lunge-enemy');
+        pWrap.classList.remove('anim-hit');
+
+        const msg = outcome.superEffective
+          ? `效果絕佳！${state.playerMon.name} 受到 ${outcome.damage} 點重擊！`
+          : `被對手反制了！${state.playerMon.name} 受到 ${outcome.damage} 點傷害！`;
+        await typeDialog(msg, 1050);
+
+      } else {
+        // Draw: mutual collision
+        pWrap.classList.add('anim-lunge-player');
+        eWrap.classList.add('anim-lunge-enemy');
+        sfx.playAttack('NORMAL');
+        setTimeout(() => {
+          spawnAttackFX('ENEMY', 'NORMAL', state.playerMon.type);
+          spawnAttackFX('PLAYER', 'NORMAL', state.enemyMon.type);
+          pWrap.classList.add('anim-hit');
+          eWrap.classList.add('anim-hit');
+          sfx.playHit(false);
+          state.playerHp = hp.player;
+          state.enemyHp = hp.enemy;
+          updateHpBars();
+        }, 180);
+
+        await wait(600);
+        pWrap.classList.remove('anim-lunge-player', 'anim-hit');
+        eWrap.classList.remove('anim-lunge-enemy', 'anim-hit');
+
+        await typeDialog(`雙方招式勢均力敵！\n彼此彈開各受到 ${outcome.damage} 點反震傷害！`, 1050);
+      }
+
+      // 3. Check win/loss condition
+      if (state.enemyHp <= 0 || state.playerHp <= 0) {
+        state.phase = 'RESULT';
+        const playerWon = state.enemyHp <= 0 && state.playerHp > 0;
+        const isDoubleKO = state.enemyHp <= 0 && state.playerHp <= 0;
+
+        if (state.enemyHp <= 0) eWrap.classList.add('anim-faint');
+        if (state.playerHp <= 0) pWrap.classList.add('anim-faint');
+
+        if (playerWon) {
+          sfx.playVictory();
+          await typeDialog(`對手 ${state.enemyMon.name} 倒下了！`, 900);
+        } else if (isDoubleKO) {
+          sfx.playHit(true);
+          await typeDialog(`雙方寶可夢同時倒下了！`, 900);
+        } else {
+          sfx.playHit(true);
+          await typeDialog(`${state.playerMon.name} 失去了戰鬥能力！`, 900);
+        }
+        showResultPanel();
+      } else {
+        state.isAnimating = false;
+        showPanel('MOVES');
+        mainBtnLabel.textContent = '請選擇下方戰鬥招式';
+      }
+    }
+
+    function showResultPanel() {
+      const playerWon = state.enemyHp <= 0 && state.playerHp > 0;
+      const isDoubleKO = state.enemyHp <= 0 && state.playerHp <= 0;
+      const title = document.getElementById('result-title');
+      const sub = document.getElementById('result-sub');
+      if (playerWon) {
+        title.textContent = '★ 贏得了對戰！ ★';
+        sub.textContent = `${state.playerMon.name} 獲得了勝利！`;
+      } else if (isDoubleKO) {
+        title.textContent = '雙方平手！';
+        sub.textContent = '真是場不相上下的激戰！';
+      } else {
+        title.textContent = '眼前一片漆黑...';
+        sub.textContent = '下次一定能贏回來！';
+      }
+      rematchBtn.disabled = false;
+      showPanel('RESULT');
+      mainBtnLabel.textContent = '對戰結束';
+    }
+
+    /**
+     * -------------------- Reconnect: rebuild the screen from a server snapshot --------------------
+     */
+    function applySnapshot(s) {
+      state.mode = 'LINK';
+      state.trainerCode = s.code;
+      state.oppOnline = Boolean(s.opp.online);
+      isSeeking = false;
+      clearTimeout(seekTimer);
+      updateModeNote();
+
+      if (s.phase === 'SELECT') {
+        enterSelectPhase();
+        if (s.you.monId && POKEMON_DB[s.you.monId]) {
+          state.selectedStarterId = s.you.monId;
+          renderStarterCards();
+          lockPick();
+        } else if (s.opp.picked) {
+          starterBio.textContent = '對手已經選好夥伴了！輪到你決定！';
+        }
+        return;
+      }
+
+      if (!POKEMON_DB[s.you.monId] || !POKEMON_DB[s.opp.monId]) return;
+      state.selectedStarterId = s.you.monId;
+      startBattlePhase(s.opp.monId);
+      state.round = s.round;
+      state.playerHp = s.hp.you;
+      state.enemyHp = s.hp.opp;
+      updateHpBars();
+
+      if (s.phase === 'BATTLE') {
+        if (s.you.moved) {
+          state.isAnimating = true;
+          showWaitingForOpponent();
+        }
+        return;
+      }
+
+      // RESULT
+      state.phase = 'RESULT';
+      state.isAnimating = true;
+      if (state.enemyHp <= 0) document.getElementById('enemy-sprite-wrap').classList.add('anim-faint');
+      if (state.playerHp <= 0) document.getElementById('player-sprite-wrap').classList.add('anim-faint');
+      showResultPanel();
+      if (s.you.rematch) {
+        rematchBtn.disabled = true;
+        document.getElementById('result-sub').textContent = '等待對手同意再戰...';
+      } else if (s.opp.rematch) {
+        document.getElementById('result-sub').textContent = '對手想再戰一場！';
+      }
+    }
+
+    // Rematch and reselect partner buttons
+    rematchBtn.addEventListener('click', () => {
+      if (state.phase !== 'RESULT') return;
+      if (state.mode === 'LINK') {
+        // Both trainers must agree; the server sends battle_start when they do
+        if (link.send({ type: 'rematch' })) {
+          sfx.playBlip();
+          rematchBtn.disabled = true;
+          document.getElementById('result-sub').textContent = '等待對手同意再戰...';
+        }
+        return;
+      }
+      sfx.playBattleStart();
+      playBlindsTransition(() => startBattlePhase());
+    });
+
+    reselectBtn.addEventListener('click', () => {
+      if (state.phase !== 'RESULT') return;
+      if (state.mode === 'LINK') {
+        // Either trainer can send both back to partner selection
+        link.send({ type: 'reselect' });
+        return;
+      }
+      sfx.playBlip();
+      playBlindsTransition(() => enterSelectPhase());
+    });
+
+    updateModeNote();
+    if (link) link.connect();
+  </script>
+</body>
+</html>

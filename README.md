@@ -51,6 +51,26 @@ Entry point: [`baby-app/white-noise.html`](baby-app/white-noise.html)
 - The volume cycle runs on the Web Audio thread, so it keeps going with the screen off or the tab in the background.
 - Settings are saved in a cookie and can be shared as a URL (`?setting=period-v1-…-v6-playhead-sound`).
 
+### Pocket Battle (Link Cable)
+
+Entry point: [`child-app/pocket_battle.html`](child-app/pocket_battle.html)
+
+- Two phones pair by holding the A button within the same 4-second window, then both screens show the same trainer code.
+- Blind partner pick, then a synchronized rock-paper-scissors battle resolved by the server.
+- Reloading or briefly losing connection restores the current battle (per-tab `sessionStorage` token).
+- Without a reachable server it falls back to single-device mode against a computer opponent.
+
+The rules live in [`child-app/modules/battle-core.js`](child-app/modules/battle-core.js) and are shared by the page and the server. The server is a Cloudflare Worker plus the `LinkCableArena` Durable Object in [`workers/link-cable/`](workers/link-cable/):
+
+```bash
+cd workers/link-cable
+npm install
+npx wrangler dev                 # local server on :8787
+npx wrangler deploy              # needs a Cloudflare account
+```
+
+Test locally with a static server on port 8080 and two tabs open at `http://localhost:8080/child-app/pocket_battle.html?ws=ws://localhost:8787/link`. After deploying, set `LINK_WS_URL` in `pocket_battle.html` to the Worker URL (for example `wss://pocket-battle-link.<account>.workers.dev/link`) and add any extra page origins to `ALLOWED_ORIGINS` in `wrangler.toml`.
+
 ## Pages
 
 | Page | Description |
@@ -61,6 +81,7 @@ Entry point: [`baby-app/white-noise.html`](baby-app/white-noise.html)
 | [`baby-app/baby-piano.html`](baby-app/baby-piano.html) | Baby App · Baby Piano |
 | [`baby-app/baby-guitar.html`](baby-app/baby-guitar.html) | Baby App · Baby Guitar |
 | [`baby-app/white-noise.html`](baby-app/white-noise.html) | Useful Tools · White Noise Cycle |
+| [`child-app/pocket_battle.html`](child-app/pocket_battle.html) | Child App · Pocket Battle (link cable battle) |
 | [`author.html`](author.html) | Author profile and personal information |
 | [`404.html`](404.html) | Custom 404 error page for GitHub Pages |
 
@@ -112,7 +133,7 @@ Then open <http://localhost:8080>.
 
 The publishing source must contain `index.html` at its top level. Pages under `baby-app/` use relative paths for shared resources, so preserve the existing directory structure. The custom `404.html` file is automatically used for missing pages.
 
-This project does not require Node.js, package installation, or a build step. The landing page and author page load Google Fonts; system fallback fonts are used if Google Fonts is unavailable.
+The static site does not require Node.js, package installation, or a build step. Only the optional Pocket Battle server in `workers/link-cable/` uses Node.js and Wrangler. The landing page and author page load Google Fonts; system fallback fonts are used if Google Fonts is unavailable.
 
 ## Technical Details
 
