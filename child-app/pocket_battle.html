@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>POCKET BATTLE YELLOW - 寶可夢黃版對戰機</title>
+  <title>POCKET BATTLE - 口袋對戰</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&display=swap');
@@ -15,7 +15,7 @@
       --gb-shadow: #888038;
       --gb-dark: #383818;
       --gb-ink: #181808;
-      /* Pikachu yellow console shell */
+      /* Bright yellow console shell */
       --shell-yellow: #f7c600;
       --shell-shadow: #c79a00;
       --shell-highlight: #ffe047;
@@ -140,7 +140,7 @@
       filter: invert(1);
     }
 
-    /* Classic Pokemon double-line border dialog box */
+    /* Retro RPG double-line border dialog box */
     .pk-box {
       background: var(--gb-light);
       border: 3px solid var(--gb-ink);
@@ -481,12 +481,12 @@
 
           <!-- 2x2 partner card grid -->
           <div id="starter-grid" class="grid grid-cols-2 gap-2.5 my-2 flex-1">
-            <!-- Dynamically populated by JS with 4 Pokemon cards -->
+            <!-- Dynamically populated by JS with 4 monster cards -->
           </div>
 
-          <!-- Bottom Pokedex bio box -->
+          <!-- Bottom partner bio box -->
           <div class="pk-box text-xs leading-snug min-h-[54px] flex items-center justify-between gap-2">
-            <div id="starter-bio">點擊上方任一隻寶可夢查看圖鑑並出戰！</div>
+            <div id="starter-bio">點擊上方任一隻夥伴查看資料並出戰！</div>
             <button id="confirm-starter-btn" class="hidden shrink-0 px-3 py-2 bg-[#181808] text-[#f4e87c] font-bold rounded text-xs cursor-pointer">
               決定 ▶
             </button>
@@ -507,7 +507,7 @@
             <div class="flex items-start justify-between pt-1 px-1">
               <div class="stat-panel-enemy w-[54%]">
                 <div class="flex justify-between items-baseline">
-                  <span id="enemy-name" class="text-sm font-bold">小火龍</span>
+                  <span id="enemy-name" class="text-sm font-bold">火尾蜥</span>
                   <span class="text-[11px] font-bold">:L5</span>
                 </div>
                 <div class="text-[10px] text-[#383818] mb-1" id="enemy-type-label">屬性：火</div>
@@ -536,7 +536,7 @@
 
               <div class="stat-panel w-[54%]">
                 <div class="flex justify-between items-baseline">
-                  <span id="player-name" class="text-sm font-bold">皮卡丘</span>
+                  <span id="player-name" class="text-sm font-bold">雷尾鼠</span>
                   <span class="text-[11px] font-bold">:L5</span>
                 </div>
                 <div class="hp-bar-wrap mt-1">
@@ -569,7 +569,7 @@
             <div id="result-box" class="hidden pk-box flex-1 flex items-center justify-between px-3">
               <div>
                 <div id="result-title" class="text-base font-bold">贏得了對戰！</div>
-                <div id="result-sub" class="text-xs text-[#383818] mt-0.5">對手已無可用寶可夢</div>
+                <div id="result-sub" class="text-xs text-[#383818] mt-0.5">對手已無可用夥伴</div>
               </div>
               <div class="flex flex-col gap-1.5">
                 <button id="rematch-btn" class="px-3 py-1.5 bg-[#181808] text-[#f4e87c] font-bold rounded text-xs cursor-pointer">
@@ -587,7 +587,7 @@
 
     <!-- Bottom physical console controls area -->
     <section class="controls-area">
-      <div class="brand-tag">POCKET MONSTERS YELLOW EDITION</div>
+      <div class="brand-tag">POCKET BATTLE LINK EDITION</div>
       <button id="main-action-btn" class="gb-action-btn" type="button">
         <span class="inline-block w-6 h-6 rounded-full border-2 border-[#fff5d6] text-xs leading-5 text-center">A</span>
         <span id="main-btn-label">按住發射訊號 (HOLD)</span>
@@ -714,7 +714,7 @@
 
     /**
      * ============================================================================
-     * 2. Pokemon Data & Original 16x16 Retro Pixel Art Renderer
+     * 2. Monster Data & Original 16x16 Retro Pixel Art Renderer
      * ============================================================================
      * Palette codes:
      * '.' = Transparent
@@ -732,18 +732,18 @@
       R: '#c83228'
     };
 
-    const POKEMON_DB = {
-      pikachu: {
-        id: 'pikachu',
-        name: '皮卡丘',
+    const MON_DB = {
+      voltmouse: {
+        id: 'voltmouse',
+        name: '雷尾鼠',
         type: 'ELECTRIC',
         typeLabel: '電',
-        bio: '臉頰兩側有儲存電力的小袋子。遇到危險時會放電攻擊。',
+        bio: '閃電形狀的尾巴會累積靜電，開心時尾巴尖端會劈啪作響。',
         moves: [
-          { name: '電擊', category: 'STAB', tag: '🔥本系', desc: '釋放電流攻擊對手' },
-          { name: '電光一閃', category: 'NORMAL', tag: '⚔️普通', desc: '以迅雷不及掩耳之勢撞擊' },
-          { name: '叩打', category: 'NORMAL', tag: '⚔️普通', desc: '用長尾巴用力拍打對手' },
-          { name: '電磁波', category: 'STATUS', tag: '✨變化', desc: '放出微弱電擊牽制對手' }
+          { name: '靜電彈', category: 'STAB', tag: '🔥本系', desc: '把尾巴的靜電凝成彈丸射出' },
+          { name: '疾風衝刺', category: 'NORMAL', tag: '⚔️普通', desc: '像一陣風似地衝撞對手' },
+          { name: '尾巴甩擊', category: 'NORMAL', tag: '⚔️普通', desc: '甩動閃電尾巴拍打對手' },
+          { name: '麻麻電網', category: 'STATUS', tag: '✨變化', desc: '撒出微弱電網讓對手發麻' }
         ],
         // 16x16 front-facing pixel matrix
         front: [
@@ -784,17 +784,17 @@
           '................'
         ]
       },
-      charmander: {
-        id: 'charmander',
-        name: '小火龍',
+      firelizard: {
+        id: 'firelizard',
+        name: '火尾蜥',
         type: 'FIRE',
         typeLabel: '火',
-        bio: '尾巴上的火焰代表牠的生命力。精力充沛時火焰會猛烈燃燒。',
+        bio: '尾巴尖端總是冒著小火苗，興奮的時候火苗會變得又高又亮。',
         moves: [
-          { name: '火花', category: 'STAB', tag: '🔥本系', desc: '向對手噴射小型火焰' },
-          { name: '抓', category: 'NORMAL', tag: '⚔️普通', desc: '用堅硬的利爪抓傷對手' },
-          { name: '劈開', category: 'NORMAL', tag: '⚔️普通', desc: '用銳利的爪子狠狠劈砍' },
-          { name: '煙幕', category: 'STATUS', tag: '✨變化', desc: '噴出濃煙遮蔽對手視線' }
+          { name: '火星噴', category: 'STAB', tag: '🔥本系', desc: '從尾巴噴出一串火星' },
+          { name: '利爪抓', category: 'NORMAL', tag: '⚔️普通', desc: '用小小的利爪抓向對手' },
+          { name: '爪擊斬', category: 'NORMAL', tag: '⚔️普通', desc: '揮動雙爪交叉斬擊' },
+          { name: '黑煙彈', category: 'STATUS', tag: '✨變化', desc: '吐出黑煙讓對手看不清' }
         ],
         front: [
           '.....KKKKKK.....',
@@ -833,17 +833,17 @@
           '................'
         ]
       },
-      squirtle: {
-        id: 'squirtle',
-        name: '傑尼龜',
+      shellturtle: {
+        id: 'shellturtle',
+        name: '甲殼龜',
         type: 'WATER',
         typeLabel: '水',
-        bio: '縮進龜殼裡不僅能保護自己，還能減少水的阻力高速游動。',
+        bio: '背著堅硬的甲殼，會從嘴巴噴出水柱，在水中游得飛快。',
         moves: [
-          { name: '水槍', category: 'STAB', tag: '🔥本系', desc: '噴射強力水流攻擊對手' },
-          { name: '撞擊', category: 'NORMAL', tag: '⚔️普通', desc: '用全身力氣撞向對手' },
-          { name: '咬住', category: 'NORMAL', tag: '⚔️普通', desc: '用尖銳牙齒緊緊咬住對手' },
-          { name: '縮入殼中', category: 'STATUS', tag: '✨變化', desc: '縮進堅硬龜殼反制攻擊' }
+          { name: '水柱噴射', category: 'STAB', tag: '🔥本系', desc: '從嘴裡噴出強力水柱' },
+          { name: '硬殼衝撞', category: 'NORMAL', tag: '⚔️普通', desc: '用堅硬甲殼撞向對手' },
+          { name: '緊咬', category: 'NORMAL', tag: '⚔️普通', desc: '一口咬住對手不放' },
+          { name: '躲進硬殼', category: 'STATUS', tag: '✨變化', desc: '躲進甲殼裡反制攻擊' }
         ],
         front: [
           '.....KKKKKK.....',
@@ -882,17 +882,17 @@
           '................'
         ]
       },
-      bulbasaur: {
-        id: 'bulbasaur',
-        name: '妙蛙種子',
+      leaffrog: {
+        id: 'leaffrog',
+        name: '葉背蛙',
         type: 'GRASS',
         typeLabel: '草',
-        bio: '背上的種子裡儲存著營養，隨著身體成長會一起慢慢變大。',
+        bio: '背上長著一片大葉子，喜歡曬太陽，曬飽了就會精神百倍。',
         moves: [
-          { name: '藤鞭', category: 'STAB', tag: '🔥本系', desc: '揮動細長藤蔓抽打對手' },
-          { name: '撞擊', category: 'NORMAL', tag: '⚔️普通', desc: '用結實的身體衝撞對手' },
-          { name: '猛撞', category: 'NORMAL', tag: '⚔️普通', desc: '毫無保留地全力猛烈撞擊' },
-          { name: '寄生種子', category: 'STATUS', tag: '✨變化', desc: '種下種子吸取對手體力' }
+          { name: '藤蔓抽打', category: 'STAB', tag: '🔥本系', desc: '甩出細長藤蔓抽打對手' },
+          { name: '蛙跳衝撞', category: 'NORMAL', tag: '⚔️普通', desc: '高高跳起再撞向對手' },
+          { name: '全力頂撞', category: 'NORMAL', tag: '⚔️普通', desc: '用盡全身力氣頂撞對手' },
+          { name: '吸能種子', category: 'STATUS', tag: '✨變化', desc: '丟出種子慢慢吸走對手體力' }
         ],
         front: [
           '......KKKK......',
@@ -1030,7 +1030,7 @@
      * It can be overridden per page load with ?ws=ws://localhost:8787/link.
      * When no server is reachable the game falls back to single-device mode.
      */
-    const LINK_WS_URL = '';
+    const LINK_WS_URL = 'wss://pocket-battle-link.cjacky97.workers.dev/link';
     const SEEK_TIMEOUT_MS = 4500; // server window is 4s, plus network slack
     const TOKEN_KEY = 'pocketBattle.trainerToken';
 
@@ -1203,7 +1203,7 @@
           break;
         case 'battle_start':
           enqueueUI(async () => {
-            if (!POKEMON_DB[msg.you] || !POKEMON_DB[msg.opp]) return;
+            if (!MON_DB[msg.you] || !MON_DB[msg.opp]) return;
             state.selectedStarterId = msg.you;
             sfx.playBattleStart();
             await blindsTo(() => startBattlePhase(msg.opp));
@@ -1437,14 +1437,14 @@
       mainBtn.disabled = false;
       mainBtnLabel.textContent = '確認出戰夥伴 (A)';
       confirmStarterBtn.classList.add('hidden');
-      starterBio.textContent = '點擊上方任一隻寶可夢查看圖鑑並出戰！';
+      starterBio.textContent = '點擊上方任一隻夥伴查看資料並出戰！';
 
       renderStarterCards();
     }
 
     function renderStarterCards() {
       starterGrid.innerHTML = '';
-      Object.values(POKEMON_DB).forEach((mon) => {
+      Object.values(MON_DB).forEach((mon) => {
         const isSelected = state.selectedStarterId === mon.id;
         const card = document.createElement('button');
         card.type = 'button';
@@ -1453,7 +1453,7 @@
         }`;
         card.innerHTML = `
           <div class="w-full flex justify-between items-center text-[10px] font-bold px-1">
-            <span>No.${Object.keys(POKEMON_DB).indexOf(mon.id) + 1}</span>
+            <span>No.${Object.keys(MON_DB).indexOf(mon.id) + 1}</span>
             <span class="px-1 border ${isSelected ? 'border-[#f4e87c]' : 'border-[#181808]'} rounded">${mon.typeLabel}系</span>
           </div>
           <div class="my-0.5 ${isSelected ? 'bg-[#f4e87c] rounded p-0.5' : ''}">
@@ -1485,7 +1485,7 @@
       if (state.phase !== 'SELECT' || state.pickLocked) return;
       if (!state.selectedStarterId) {
         sfx.playHit(false);
-        starterBio.textContent = '請先點選一隻你想要派出的寶可夢！';
+        starterBio.textContent = '請先點選一隻你想要派出的夥伴！';
         return;
       }
       sfx.playConnected();
@@ -1526,14 +1526,14 @@
       state.enemyHp = 100;
       state.round = 1;
 
-      state.playerMon = POKEMON_DB[state.selectedStarterId];
+      state.playerMon = MON_DB[state.selectedStarterId];
       if (!enemyKey) {
         // Randomly pick a different starter for the opponent to add variety
-        const allKeys = Object.keys(POKEMON_DB);
+        const allKeys = Object.keys(MON_DB);
         const otherKeys = allKeys.filter((k) => k !== state.selectedStarterId);
         enemyKey = otherKeys[Math.floor(Math.random() * otherKeys.length)];
       }
-      state.enemyMon = POKEMON_DB[enemyKey];
+      state.enemyMon = MON_DB[enemyKey];
 
       screenLink.classList.add('hidden');
       screenSelect.classList.add('hidden');
@@ -1766,7 +1766,7 @@
           await typeDialog(`對手 ${state.enemyMon.name} 倒下了！`, 900);
         } else if (isDoubleKO) {
           sfx.playHit(true);
-          await typeDialog(`雙方寶可夢同時倒下了！`, 900);
+          await typeDialog(`雙方夥伴同時倒下了！`, 900);
         } else {
           sfx.playHit(true);
           await typeDialog(`${state.playerMon.name} 失去了戰鬥能力！`, 900);
@@ -1812,7 +1812,7 @@
 
       if (s.phase === 'SELECT') {
         enterSelectPhase();
-        if (s.you.monId && POKEMON_DB[s.you.monId]) {
+        if (s.you.monId && MON_DB[s.you.monId]) {
           state.selectedStarterId = s.you.monId;
           renderStarterCards();
           lockPick();
@@ -1822,7 +1822,7 @@
         return;
       }
 
-      if (!POKEMON_DB[s.you.monId] || !POKEMON_DB[s.opp.monId]) return;
+      if (!MON_DB[s.you.monId] || !MON_DB[s.opp.monId]) return;
       state.selectedStarterId = s.you.monId;
       startBattlePhase(s.opp.monId);
       state.round = s.round;

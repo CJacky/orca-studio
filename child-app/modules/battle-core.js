@@ -17,10 +17,10 @@
 
     // Elemental type per monster id (the server only needs ids and types)
     const MON_TYPES = {
-        pikachu: 'ELECTRIC',
-        charmander: 'FIRE',
-        squirtle: 'WATER',
-        bulbasaur: 'GRASS'
+        voltmouse: 'ELECTRIC',
+        firelizard: 'FIRE',
+        shellturtle: 'WATER',
+        leaffrog: 'GRASS'
     };
 
     // Every monster shares the same 4-slot layout: STAB, NORMAL, NORMAL, STATUS
