@@ -298,13 +298,6 @@
       gap: 10px;
     }
 
-    .brand-tag {
-      font-family: 'Press Start 2P', monospace;
-      font-size: 11px;
-      color: #8a6900;
-      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5);
-      letter-spacing: 0.06em;
-    }
 
     /* Tactile primary action button (A / LINK button) */
     .gb-action-btn {
@@ -388,10 +381,7 @@
     <section class="screen-bezel">
       <div class="bezel-header">
         <div><span class="power-led"></span>BATTERY</div>
-        <div>DOT MATRIX WITH STEREO SOUND</div>
-        <button id="sound-toggle" class="px-1.5 py-0.5 bg-[#26262c] text-[#f4e87c] rounded border border-[#555] text-[9px] cursor-pointer" title="切換音效">
-          ♪ ON
-        </button>
+        <div>POCKET BATTLE LINK EDITION</div>
       </div>
 
       <!-- Main LCD screen area -->
@@ -448,7 +438,7 @@
               </svg>
               <div id="link-status-title" class="text-base font-bold mt-1 tracking-wider">準備進行連線對戰</div>
               <div id="link-status-desc" class="text-xs text-center text-[#383818] mt-1 px-2 leading-relaxed">
-                將手機頂端對準朋友，<br/>長按下方按鈕發射訊號！
+                將手機頂端對準朋友，<br/>長按下方按鈕開始配對！
               </div>
             </div>
 
@@ -566,19 +556,10 @@
             </div>
 
             <!-- Battle result summary panel -->
-            <div id="result-box" class="hidden pk-box flex-1 flex items-center justify-between px-3">
-              <div>
-                <div id="result-title" class="text-base font-bold">贏得了對戰！</div>
-                <div id="result-sub" class="text-xs text-[#383818] mt-0.5">對手已無可用夥伴</div>
-              </div>
-              <div class="flex flex-col gap-1.5">
-                <button id="rematch-btn" class="px-3 py-1.5 bg-[#181808] text-[#f4e87c] font-bold rounded text-xs cursor-pointer">
-                  再戰一場
-                </button>
-                <button id="reselect-btn" class="px-3 py-1 border-2 border-[#181808] font-bold rounded text-[11px] cursor-pointer">
-                  更換夥伴
-                </button>
-              </div>
+            <div id="result-box" class="hidden pk-box flex-1 flex flex-col items-center justify-center px-3 text-center">
+              <div id="result-title" class="text-base font-bold">贏得了對戰！</div>
+              <div id="result-sub" class="text-xs text-[#383818] mt-0.5">對手已無可用夥伴</div>
+              <div class="text-[11px] font-bold mt-1.5 animate-bounce">按下方按鈕再戰一場 ▼</div>
             </div>
           </div>
         </div>
@@ -587,14 +568,11 @@
 
     <!-- Bottom physical console controls area -->
     <section class="controls-area">
-      <div class="brand-tag">POCKET BATTLE LINK EDITION</div>
       <button id="main-action-btn" class="gb-action-btn" type="button">
-        <span class="inline-block w-6 h-6 rounded-full border-2 border-[#fff5d6] text-xs leading-5 text-center">A</span>
-        <span id="main-btn-label">按住發射訊號 (HOLD)</span>
+        <span id="main-btn-label">按住開始配對</span>
       </button>
-      <div id="mode-note" class="text-[11px] text-[#6e5300] font-bold tracking-wider">
-        ※ 單機模擬雙人對戰原型・支援觸控與滑鼠長按
-      </div>
+      <!-- Status line: empty while connected, shown only when connecting, offline or single-device -->
+      <div id="mode-note" class="min-h-4 text-[11px] text-[#6e5300] font-bold tracking-wider"></div>
     </section>
   </main>
 
@@ -1025,7 +1003,7 @@
      * ============================================================================
      * 5. Link Cable Client (WebSocket to the LinkCableArena Durable Object)
      * ============================================================================
-     * Set LINK_WS_URL after deploying workers/link-cable, e.g.
+     * Set LINK_WS_URL after deploying child-app/link-cable, e.g.
      *   wss://pocket-battle-link.<account>.workers.dev/link
      * It can be overridden per page load with ?ws=ws://localhost:8787/link.
      * When no server is reachable the game falls back to single-device mode.
@@ -1126,14 +1104,6 @@
     const modeNote = document.getElementById('mode-note');
     const battleRoomTag = document.getElementById('battle-room-tag');
 
-    // Sound toggle
-    const soundToggleBtn = document.getElementById('sound-toggle');
-    soundToggleBtn.addEventListener('click', () => {
-      sfx.enabled = !sfx.enabled;
-      soundToggleBtn.textContent = sfx.enabled ? '♪ ON' : '♪ OFF';
-      if (sfx.enabled) sfx.playBlip();
-    });
-
     // Blinds transition helper
     function playBlindsTransition(callback) {
       blindsOverlay.classList.add('active');
@@ -1167,7 +1137,7 @@
 
     function updateModeNote() {
       if (link && link.isOpen) {
-        modeNote.textContent = '※ 連線模式・兩支手機同時長按 A 鍵配對';
+        modeNote.textContent = '';
       } else if (link) {
         modeNote.textContent = state.mode === 'LINK' ? '※ 連線中斷，重新連線中...' : '※ 正在連接伺服器...（連不上時為單機模式）';
       } else {
@@ -1216,11 +1186,6 @@
           break;
         case 'round_result':
           enqueueUI(() => applyRoundResult(msg));
-          break;
-        case 'opp_rematch':
-          if (state.phase === 'RESULT') {
-            document.getElementById('result-sub').textContent = '對手想再戰一場！';
-          }
           break;
         case 'select':
           enqueueUI(async () => {
@@ -1367,7 +1332,7 @@
       linkStatusDesc.textContent = desc;
 
       mainBtn.disabled = false;
-      mainBtnLabel.textContent = '按住發射訊號 (HOLD)';
+      mainBtnLabel.textContent = '按住開始配對';
       updateModeNote();
     }
 
@@ -1435,7 +1400,7 @@
       updateRoomTag();
 
       mainBtn.disabled = false;
-      mainBtnLabel.textContent = '確認出戰夥伴 (A)';
+      mainBtnLabel.textContent = '確認出戰夥伴';
       confirmStarterBtn.classList.add('hidden');
       starterBio.textContent = '點擊上方任一隻夥伴查看資料並出戰！';
 
@@ -1515,8 +1480,6 @@
     const dialogBox = document.getElementById('dialog-box');
     const dialogText = document.getElementById('dialog-text');
     const resultBox = document.getElementById('result-box');
-    const rematchBtn = document.getElementById('rematch-btn');
-    const reselectBtn = document.getElementById('reselect-btn');
 
     // enemyKey comes from the server in link mode; single-device mode picks a random rival
     function startBattlePhase(enemyKey) {
@@ -1552,7 +1515,6 @@
       enemyWrap.innerHTML = renderPixelSVG(state.enemyMon.front, 76);
       playerWrap.innerHTML = renderPixelSVG(state.playerMon.back, 82);
 
-      rematchBtn.disabled = false;
       updateHpBars();
       renderMoveButtons();
       showPanel('MOVES');
@@ -1794,18 +1756,10 @@
         title.textContent = '眼前一片漆黑...';
         sub.textContent = '下次一定能贏回來！';
       }
-      rematchBtn.disabled = false;
       showPanel('RESULT');
-      // The big A button doubles as "rematch" so kids are never left without an obvious next step
+      // The big A button is the only way forward, so kids always know what to press
       mainBtn.disabled = false;
-      mainBtnLabel.textContent = '再戰一場 (A)';
-    }
-
-    function showWaitingForRematch() {
-      rematchBtn.disabled = true;
-      mainBtn.disabled = true;
-      mainBtnLabel.textContent = '等待對手同意再戰...';
-      document.getElementById('result-sub').textContent = '等待對手同意再戰...';
+      mainBtnLabel.textContent = '再戰一場';
     }
 
     /**
@@ -1853,44 +1807,26 @@
       if (state.enemyHp <= 0) document.getElementById('enemy-sprite-wrap').classList.add('anim-faint');
       if (state.playerHp <= 0) document.getElementById('player-sprite-wrap').classList.add('anim-faint');
       showResultPanel();
-      if (s.you.rematch) {
-        showWaitingForRematch();
-      } else if (s.opp.rematch) {
-        document.getElementById('result-sub').textContent = '對手想再戰一場！';
-      }
     }
 
-    // Rematch and reselect partner buttons
-    function requestRematch() {
-      if (state.phase !== 'RESULT' || rematchBtn.disabled) return;
-      if (state.mode === 'LINK') {
-        // Both trainers must agree; the server sends battle_start when they do
-        if (link.send({ type: 'rematch' })) {
-          sfx.playBlip();
-          showWaitingForRematch();
-        }
-        return;
-      }
-      rematchBtn.disabled = true;
+    // A button on the result screen: play again, starting from partner selection
+    function playAgain() {
+      if (state.phase !== 'RESULT' || mainBtn.disabled) return;
       mainBtn.disabled = true;
-      sfx.playBattleStart();
-      playBlindsTransition(() => startBattlePhase());
-    }
-
-    rematchBtn.addEventListener('click', requestRematch);
-    mainBtn.addEventListener('click', () => {
-      if (state.phase === 'RESULT') requestRematch();
-    });
-
-    reselectBtn.addEventListener('click', () => {
-      if (state.phase !== 'RESULT') return;
       if (state.mode === 'LINK') {
-        // Either trainer can send both back to partner selection
-        link.send({ type: 'reselect' });
+        // Either trainer moves both back to partner selection; the server answers with 'select'
+        if (!link.send({ type: 'reselect' })) {
+          mainBtn.disabled = false;
+          mainBtnLabel.textContent = '連線中斷，重新連線中...';
+        }
         return;
       }
       sfx.playBlip();
       playBlindsTransition(() => enterSelectPhase());
+    }
+
+    mainBtn.addEventListener('click', () => {
+      if (state.phase === 'RESULT') playAgain();
     });
 
     updateModeNote();

@@ -60,10 +60,10 @@ Entry point: [`child-app/pocket_battle.html`](child-app/pocket_battle.html)
 - Reloading or briefly losing connection restores the current battle (per-tab `sessionStorage` token).
 - Without a reachable server it falls back to single-device mode against a computer opponent.
 
-The rules live in [`child-app/modules/battle-core.js`](child-app/modules/battle-core.js) and are shared by the page and the server. The server is a Cloudflare Worker plus the `LinkCableArena` Durable Object in [`workers/link-cable/`](workers/link-cable/):
+The rules live in [`child-app/modules/battle-core.js`](child-app/modules/battle-core.js) and are shared by the page and the server. The server is a Cloudflare Worker plus the `LinkCableArena` Durable Object in [`child-app/link-cable/`](child-app/link-cable/):
 
 ```bash
-cd workers/link-cable
+cd child-app/link-cable
 npm install
 npx wrangler dev                 # local server on :8787
 npx wrangler deploy              # needs a Cloudflare account
@@ -133,7 +133,7 @@ Then open <http://localhost:8080>.
 
 The publishing source must contain `index.html` at its top level. Pages under `baby-app/` use relative paths for shared resources, so preserve the existing directory structure. The custom `404.html` file is automatically used for missing pages.
 
-The static site does not require Node.js, package installation, or a build step. Only the optional Pocket Battle server in `workers/link-cable/` uses Node.js and Wrangler. The landing page and author page load Google Fonts; system fallback fonts are used if Google Fonts is unavailable.
+The static site does not require Node.js, package installation, or a build step. Only the optional Pocket Battle server in `child-app/link-cable/` uses Node.js and Wrangler. The landing page and author page load Google Fonts; system fallback fonts are used if Google Fonts is unavailable.
 
 ## Technical Details
 

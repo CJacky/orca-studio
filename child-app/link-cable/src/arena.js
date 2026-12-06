@@ -3,7 +3,7 @@
 // per-connection state lives in socket attachments and room state lives in
 // Durable Object storage — nothing important is kept only in memory.
 import { DurableObject } from 'cloudflare:workers';
-import BattleCore from '../../../child-app/modules/battle-core.js';
+import BattleCore from '../../modules/battle-core.js';
 
 const SEEK_WINDOW_MS = 4000; // overlap window for two "hold A" presses
 const ROOM_IDLE_MS = 10 * 60 * 1000; // drop rooms idle for 10 minutes
@@ -107,12 +107,11 @@ export class LinkCableArena extends DurableObject {
       code: room.code,
       phase: room.phase,
       round: room.round,
-      you: { monId: me.monId, moved: me.slot !== null, rematch: me.rematch },
+      you: { monId: me.monId, moved: me.slot !== null },
       opp: {
         monId: revealOpp ? opp.monId : null,
         picked: opp.monId !== null,
         moved: opp.slot !== null,
-        rematch: opp.rematch,
         online: opp.online
       },
       hp: { you: room.hp[role], opp: room.hp[other(role)] }
@@ -157,8 +156,6 @@ export class LinkCableArena extends DurableObject {
         return this.onPick(ws, msg);
       case 'move':
         return this.onMove(ws, msg);
-      case 'rematch':
-        return this.onRematch(ws);
       case 'reselect':
         return this.onReselect(ws);
       case 'leave':
@@ -227,8 +224,8 @@ export class LinkCableArena extends DurableObject {
       round: 1,
       hp: { a: BattleCore.MAX_HP, b: BattleCore.MAX_HP },
       players: {
-        a: { token: partnerAtt.token, monId: null, slot: null, rematch: false, online: true },
-        b: { token: me.token, monId: null, slot: null, rematch: false, online: true }
+        a: { token: partnerAtt.token, monId: null, slot: null, online: true },
+        b: { token: me.token, monId: null, slot: null, online: true }
       },
       createdAt: now
     };
@@ -307,10 +304,7 @@ export class LinkCableArena extends DurableObject {
     room.hp = res.hp;
     room.round += 1;
     a.slot = b.slot = null;
-    if (room.hp.a <= 0 || room.hp.b <= 0) {
-      room.phase = 'RESULT';
-      a.rematch = b.rematch = false;
-    }
+    if (room.hp.a <= 0 || room.hp.b <= 0) room.phase = 'RESULT';
     await this.saveRoom(room);
 
     for (const r of ['a', 'b']) {
@@ -329,32 +323,6 @@ export class LinkCableArena extends DurableObject {
     }
   }
 
-  async onRematch(ws) {
-    const own = await this.loadOwnRoom(ws);
-    if (!own) return;
-    const { room, role } = own;
-    if (room.phase !== 'RESULT' || room.players[role].rematch) return;
-
-    room.players[role].rematch = true;
-    const opp = other(role);
-
-    if (room.players[opp].rematch) {
-      room.phase = 'BATTLE';
-      room.round = 1;
-      room.hp = { a: BattleCore.MAX_HP, b: BattleCore.MAX_HP };
-      for (const r of ['a', 'b']) {
-        room.players[r].slot = null;
-        room.players[r].rematch = false;
-      }
-      await this.saveRoom(room);
-      this.sendRole(room, 'a', this.battleStart(room, 'a'));
-      this.sendRole(room, 'b', this.battleStart(room, 'b'));
-    } else {
-      await this.saveRoom(room);
-      this.sendRole(room, opp, { type: 'opp_rematch' });
-    }
-  }
-
   async onReselect(ws) {
     const own = await this.loadOwnRoom(ws);
     if (!own) return;
@@ -365,7 +333,7 @@ export class LinkCableArena extends DurableObject {
     room.round = 1;
     room.hp = { a: BattleCore.MAX_HP, b: BattleCore.MAX_HP };
     for (const r of ['a', 'b']) {
-      Object.assign(room.players[r], { monId: null, slot: null, rematch: false });
+      Object.assign(room.players[r], { monId: null, slot: null });
     }
     await this.saveRoom(room);
     this.sendRole(room, 'a', { type: 'select' });
@@ -406,6 +374,15 @@ export class LinkCableArena extends DurableObject {
 
     const room = await this.getRoom(a.roomId);
     if (!room) return;
+
+    // Nobody left in the room: end it right away instead of waiting for the idle alarm
+    // (count only open sockets, so two near-simultaneous closes cannot both skip cleanup)
+    const oppOpen = this.socketsFor(room.id, other(a.role)).some((s) => s.readyState === WebSocket.OPEN);
+    if (!oppOpen) {
+      await this.deleteRoom(room);
+      return;
+    }
+
     room.players[a.role].online = false;
     await this.saveRoom(room);
     this.sendRole(room, other(a.role), { type: 'opp_status', online: false });
