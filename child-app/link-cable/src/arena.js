@@ -107,11 +107,12 @@ export class LinkCableArena extends DurableObject {
       code: room.code,
       phase: room.phase,
       round: room.round,
-      you: { monId: me.monId, moved: me.slot !== null },
+      you: { monId: me.monId, moved: me.slot !== null, again: Boolean(me.again) },
       opp: {
         monId: revealOpp ? opp.monId : null,
         picked: opp.monId !== null,
         moved: opp.slot !== null,
+        again: Boolean(opp.again),
         online: opp.online
       },
       hp: { you: room.hp[role], opp: room.hp[other(role)] }
@@ -156,8 +157,8 @@ export class LinkCableArena extends DurableObject {
         return this.onPick(ws, msg);
       case 'move':
         return this.onMove(ws, msg);
-      case 'reselect':
-        return this.onReselect(ws);
+      case 'again':
+        return this.onAgain(ws);
       case 'leave':
         return this.onLeave(ws);
       default:
@@ -224,8 +225,8 @@ export class LinkCableArena extends DurableObject {
       round: 1,
       hp: { a: BattleCore.MAX_HP, b: BattleCore.MAX_HP },
       players: {
-        a: { token: partnerAtt.token, monId: null, slot: null, online: true },
-        b: { token: me.token, monId: null, slot: null, online: true }
+        a: { token: partnerAtt.token, monId: null, slot: null, again: false, online: true },
+        b: { token: me.token, monId: null, slot: null, again: false, online: true }
       },
       createdAt: now
     };
@@ -304,7 +305,10 @@ export class LinkCableArena extends DurableObject {
     room.hp = res.hp;
     room.round += 1;
     a.slot = b.slot = null;
-    if (room.hp.a <= 0 || room.hp.b <= 0) room.phase = 'RESULT';
+    if (room.hp.a <= 0 || room.hp.b <= 0) {
+      room.phase = 'RESULT';
+      a.again = b.again = false;
+    }
     await this.saveRoom(room);
 
     for (const r of ['a', 'b']) {
@@ -323,17 +327,27 @@ export class LinkCableArena extends DurableObject {
     }
   }
 
-  async onReselect(ws) {
+  // "Play again": once both trainers press it, both go back to partner selection
+  async onAgain(ws) {
     const own = await this.loadOwnRoom(ws);
     if (!own) return;
-    const { room } = own;
-    if (room.phase !== 'RESULT') return;
+    const { room, role } = own;
+    if (room.phase !== 'RESULT' || room.players[role].again) return;
+
+    room.players[role].again = true;
+    const opp = other(role);
+
+    if (!room.players[opp].again) {
+      await this.saveRoom(room);
+      this.sendRole(room, opp, { type: 'opp_again' });
+      return;
+    }
 
     room.phase = 'SELECT';
     room.round = 1;
     room.hp = { a: BattleCore.MAX_HP, b: BattleCore.MAX_HP };
     for (const r of ['a', 'b']) {
-      Object.assign(room.players[r], { monId: null, slot: null });
+      Object.assign(room.players[r], { monId: null, slot: null, again: false });
     }
     await this.saveRoom(room);
     this.sendRole(room, 'a', { type: 'select' });

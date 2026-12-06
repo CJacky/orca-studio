@@ -6,3 +6,5 @@
 node_modules
 wrangler.jsonc
 child-app/link-cable
+package.json
+package-lock.json

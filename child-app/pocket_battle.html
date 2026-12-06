@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>POCKET BATTLE - 口袋對戰</title>
-  <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&display=swap');
 
@@ -370,18 +369,19 @@
       z-index: 25;
     }
   </style>
+  <!-- Prebuilt Tailwind utilities (npm run build:css); after the page styles, matching the old CDN order -->
+  <link rel="stylesheet" href="pocket_battle.css" />
 </head>
 <body>
 
   <main class="gb-shell">
     <!-- Top infrared sensor port -->
-    <div id="ir-port" class="ir-port" title="紅外線對接感應窗"></div>
+    <div id="ir-port" class="ir-port" title="連線指示燈"></div>
 
     <!-- Screen bezel -->
     <section class="screen-bezel">
       <div class="bezel-header">
-        <div><span class="power-led"></span>BATTERY</div>
-        <div>POCKET BATTLE LINK EDITION</div>
+        <div><span class="power-led"></span>POCKET BATTLE LINK EDITION</div>
       </div>
 
       <!-- Main LCD screen area -->
@@ -403,10 +403,10 @@
 
         <!-- ==================== Phase 1: Link Cable Ritual ==================== -->
         <div id="screen-link" class="flex-1 flex flex-col justify-between p-3">
-          <!-- Top infrared alignment indicator -->
+          <!-- Top how-to-pair hint -->
           <div class="pk-box text-center py-1.5">
             <div class="text-xs font-bold tracking-widest flex items-center justify-center gap-1">
-              <span>▲ 紅外線接點朝上對準 ▲</span>
+              <span>★ 找朋友一起對戰 ★</span>
             </div>
             <div class="text-[11px] text-[#484820] mt-0.5">GAME LINK CABLE SYSTEM</div>
           </div>
@@ -438,7 +438,7 @@
               </svg>
               <div id="link-status-title" class="text-base font-bold mt-1 tracking-wider">準備進行連線對戰</div>
               <div id="link-status-desc" class="text-xs text-center text-[#383818] mt-1 px-2 leading-relaxed">
-                將手機頂端對準朋友，<br/>長按下方按鈕開始配對！
+                和朋友同時按住<br/>下方按鈕就能配對！
               </div>
             </div>
 
@@ -446,7 +446,7 @@
             <div id="matched-badge" class="hidden z-20 pk-box text-center px-5 py-3 bg-[#f4e87c]">
               <div class="text-xs font-bold mb-1">★ 連線已建立 ★</div>
               <div id="trainer-code" class="text-2xl font-bold tracking-widest my-1">⚡ 72</div>
-              <div class="text-[11px] text-[#383818]">請核對與朋友螢幕相同代碼</div>
+              <div class="text-[11px] text-[#383818]">看看朋友的畫面是不是一樣！</div>
             </div>
           </div>
 
@@ -475,11 +475,8 @@
           </div>
 
           <!-- Bottom partner bio box -->
-          <div class="pk-box text-xs leading-snug min-h-[54px] flex items-center justify-between gap-2">
+          <div class="pk-box text-xs leading-snug min-h-[54px] flex items-center">
             <div id="starter-bio">點擊上方任一隻夥伴查看資料並出戰！</div>
-            <button id="confirm-starter-btn" class="hidden shrink-0 px-3 py-2 bg-[#181808] text-[#f4e87c] font-bold rounded text-xs cursor-pointer">
-              決定 ▶
-            </button>
           </div>
         </div>
 
@@ -1169,8 +1166,8 @@
         case 'opp_picked':
           if (state.phase === 'SELECT') {
             starterBio.textContent = state.pickLocked
-              ? '對手也選好了，即將開戰！'
-              : '對手已經選好夥伴了！輪到你決定！';
+              ? '朋友也選好了，馬上開戰！'
+              : '朋友已經選好了！換你選囉！';
           }
           break;
         case 'battle_start':
@@ -1189,6 +1186,11 @@
         case 'round_result':
           enqueueUI(() => applyRoundResult(msg));
           break;
+        case 'opp_again':
+          if (state.phase === 'RESULT') {
+            document.getElementById('result-sub').textContent = '朋友想再戰一場！按下方按鈕開始';
+          }
+          break;
         case 'select':
           enqueueUI(async () => {
             sfx.playBlip();
@@ -1205,7 +1207,7 @@
         case 'room_closed':
           enqueueUI(async () => {
             if (state.mode !== 'LINK') return;
-            await blindsTo(() => resetToLink('連線已中斷', '對手已離開，請重新長按配對！'));
+            await blindsTo(() => resetToLink('連線中斷了', '朋友離開了，再一起按住重新配對！'));
           });
           break;
         case 'error':
@@ -1288,9 +1290,9 @@
       isSeeking = true;
       mainBtn.classList.remove('pressed');
       mainBtn.disabled = true;
-      mainBtnLabel.textContent = '搜尋對手訊號中...';
-      linkStatusTitle.textContent = '紅外線搜尋中...';
-      linkStatusDesc.textContent = '請保持手機頂端對準朋友！';
+      mainBtnLabel.textContent = '尋找朋友中...';
+      linkStatusTitle.textContent = '尋找朋友中...';
+      linkStatusDesc.textContent = '朋友也要一起按住喔！';
       irWaves.classList.remove('hidden');
       sfx.playPulse();
 
@@ -1310,7 +1312,7 @@
     function onSeekTimeout() {
       if (state.phase !== 'LINK' || !isSeeking) return;
       link.send({ type: 'cancel_seek' });
-      resetToLink('找不到訊號...', '請兩人在 4 秒內一起長按，再試一次！');
+      resetToLink('沒有找到朋友...', '兩個人要一起按住，再試一次！');
       sfx.playHit(false);
     }
 
@@ -1387,7 +1389,6 @@
      */
     const starterGrid = document.getElementById('starter-grid');
     const starterBio = document.getElementById('starter-bio');
-    const confirmStarterBtn = document.getElementById('confirm-starter-btn');
 
     function enterSelectPhase() {
       state.phase = 'SELECT';
@@ -1401,9 +1402,9 @@
       document.getElementById('select-badge').textContent = state.trainerCode;
       updateRoomTag();
 
-      mainBtn.disabled = false;
-      mainBtnLabel.textContent = '確認出戰夥伴';
-      confirmStarterBtn.classList.add('hidden');
+      // The big button stays dimmed until a partner card is tapped
+      mainBtn.disabled = true;
+      mainBtnLabel.textContent = '選擇出戰夥伴';
       starterBio.textContent = '點擊上方任一隻夥伴查看資料並出戰！';
 
       renderStarterCards();
@@ -1433,7 +1434,8 @@
           sfx.playBlip();
           state.selectedStarterId = mon.id;
           starterBio.textContent = `【${mon.name}】${mon.bio}`;
-          confirmStarterBtn.classList.remove('hidden');
+          mainBtn.disabled = false;
+          mainBtnLabel.textContent = '決定出戰夥伴';
           renderStarterCards();
         });
         starterGrid.appendChild(card);
@@ -1442,19 +1444,13 @@
 
     function lockPick() {
       state.pickLocked = true;
-      confirmStarterBtn.classList.add('hidden');
       mainBtn.disabled = true;
-      mainBtnLabel.textContent = '等待對手選擇...';
-      starterBio.textContent = '已決定！等待對手選擇夥伴...（對手看不到你的選擇）';
+      mainBtnLabel.textContent = '等朋友選夥伴...';
+      starterBio.textContent = '選好了！等朋友選夥伴...（朋友看不到你選誰喔）';
     }
 
     function confirmStarterSelection() {
-      if (state.phase !== 'SELECT' || state.pickLocked) return;
-      if (!state.selectedStarterId) {
-        sfx.playHit(false);
-        starterBio.textContent = '請先點選一隻你想要派出的夥伴！';
-        return;
-      }
+      if (state.phase !== 'SELECT' || state.pickLocked || !state.selectedStarterId) return;
       sfx.playConnected();
       if (state.mode === 'LINK') {
         // Blind pick: the server reveals both partners once both have chosen
@@ -1470,7 +1466,6 @@
       });
     }
 
-    confirmStarterBtn.addEventListener('click', confirmStarterSelection);
     mainBtn.addEventListener('click', () => {
       if (state.phase === 'SELECT') confirmStarterSelection();
     });
@@ -1668,7 +1663,7 @@
         eWrap.classList.remove('anim-hit');
 
         const msg = outcome.superEffective
-          ? `效果絕佳！對 ${state.enemyMon.name} 造成 ${outcome.damage} 點重擊！`
+          ? `屬性大克制！對 ${state.enemyMon.name} 造成 ${outcome.damage} 點重擊！`
           : `招式克制成功！對 ${state.enemyMon.name} 造成 ${outcome.damage} 點傷害！`;
         await typeDialog(msg, 1050);
 
@@ -1689,7 +1684,7 @@
         pWrap.classList.remove('anim-hit');
 
         const msg = outcome.superEffective
-          ? `效果絕佳！${state.playerMon.name} 受到 ${outcome.damage} 點重擊！`
+          ? `被屬性大克制！${state.playerMon.name} 受到 ${outcome.damage} 點重擊！`
           : `被對手反制了！${state.playerMon.name} 受到 ${outcome.damage} 點傷害！`;
         await typeDialog(msg, 1050);
 
@@ -1733,7 +1728,7 @@
           await typeDialog(`雙方夥伴同時倒下了！`, 900);
         } else {
           sfx.playHit(true);
-          await typeDialog(`${state.playerMon.name} 失去了戰鬥能力！`, 900);
+          await typeDialog(`${state.playerMon.name} 累倒了！`, 900);
         }
         showResultPanel();
       } else {
@@ -1755,13 +1750,19 @@
         title.textContent = '雙方平手！';
         sub.textContent = '真是場不相上下的激戰！';
       } else {
-        title.textContent = '眼前一片漆黑...';
+        title.textContent = '這次輸了...';
         sub.textContent = '下次一定能贏回來！';
       }
       showPanel('RESULT');
       // The big A button is the only way forward, so kids always know what to press
       mainBtn.disabled = false;
       mainBtnLabel.textContent = '再戰一場';
+    }
+
+    function showWaitingForAgain() {
+      mainBtn.disabled = true;
+      mainBtnLabel.textContent = '等朋友按再戰一場...';
+      document.getElementById('result-sub').textContent = '等朋友也按下再戰一場...';
     }
 
     /**
@@ -1782,7 +1783,7 @@
           renderStarterCards();
           lockPick();
         } else if (s.opp.picked) {
-          starterBio.textContent = '對手已經選好夥伴了！輪到你決定！';
+          starterBio.textContent = '朋友已經選好了！換你選囉！';
         }
         return;
       }
@@ -1809,6 +1810,11 @@
       if (state.enemyHp <= 0) document.getElementById('enemy-sprite-wrap').classList.add('anim-faint');
       if (state.playerHp <= 0) document.getElementById('player-sprite-wrap').classList.add('anim-faint');
       showResultPanel();
+      if (s.you.again) {
+        showWaitingForAgain();
+      } else if (s.opp.again) {
+        document.getElementById('result-sub').textContent = '朋友想再戰一場！按下方按鈕開始';
+      }
     }
 
     // A button on the result screen: play again, starting from partner selection
@@ -1816,8 +1822,11 @@
       if (state.phase !== 'RESULT' || mainBtn.disabled) return;
       mainBtn.disabled = true;
       if (state.mode === 'LINK') {
-        // Either trainer moves both back to partner selection; the server answers with 'select'
-        if (!link.send({ type: 'reselect' })) {
+        // Both trainers must press; the server answers with 'select' once they have
+        if (link.send({ type: 'again' })) {
+          sfx.playBlip();
+          showWaitingForAgain();
+        } else {
           mainBtn.disabled = false;
           mainBtnLabel.textContent = '連線中斷，重新連線中...';
         }

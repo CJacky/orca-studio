@@ -63,11 +63,11 @@ Entry point: [`child-app/pocket_battle.html`](child-app/pocket_battle.html)
 The rules live in [`child-app/modules/battle-core.js`](child-app/modules/battle-core.js) and are shared by the page and the server. The server code (a Cloudflare Worker entry plus the `LinkCableArena` Durable Object) is in [`child-app/link-cable/`](child-app/link-cable/). It runs inside the same `orca-studio` Worker that serves the site, configured by [`wrangler.jsonc`](wrangler.jsonc) at the repo root: `/link` is the WebSocket endpoint and every other path is a static asset, so the page connects to `wss://<current host>/link`. Cloudflare Workers Builds redeploys both on every push to `main`; [`.assetsignore`](.assetsignore) keeps the server code out of the public assets.
 
 ```bash
-cd child-app/link-cable && npm install && cd ../..
-npx --prefix child-app/link-cable wrangler dev   # site + link server on http://localhost:8787
+npm install
+npx wrangler dev                 # site + link server on http://localhost:8787
 ```
 
-Open two tabs at `http://localhost:8787/child-app/pocket_battle.html` to test pairing locally. Add any extra page origins to `ALLOWED_ORIGINS` in `wrangler.jsonc`.
+Open two tabs at `http://localhost:8787/child-app/pocket_battle.html` to test pairing locally. The page's Tailwind utilities are prebuilt into [`child-app/pocket_battle.css`](child-app/pocket_battle.css); run `npm run build:css` after changing classes in `pocket_battle.html` and commit the result. Add any extra page origins to `ALLOWED_ORIGINS` in `wrangler.jsonc`.
 
 ## Pages
 
@@ -131,7 +131,7 @@ Then open <http://localhost:8080>.
 
 The publishing source must contain `index.html` at its top level. Pages under `baby-app/` use relative paths for shared resources, so preserve the existing directory structure. The custom `404.html` file is automatically used for missing pages.
 
-The static site does not require Node.js, package installation, or a build step. Only the optional Pocket Battle server in `child-app/link-cable/` uses Node.js and Wrangler. The landing page and author page load Google Fonts; system fallback fonts are used if Google Fonts is unavailable.
+The static site does not require Node.js, package installation, or a build step. Only the Pocket Battle server in `child-app/link-cable/` needs Node.js, through Wrangler (`package.json` at the repo root). The landing page and author page load Google Fonts; system fallback fonts are used if Google Fonts is unavailable.
 
 ## Technical Details
 
